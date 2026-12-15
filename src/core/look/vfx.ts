@@ -42,6 +42,9 @@ const DURATION: Record<VfxKind | "bigDamage", number> = {
   appear: 1200,
 };
 
+export const vfxDuration = (event: VfxEvent) =>
+  DURATION[event.kind === "damage" && event.big ? "bigDamage" : event.kind];
+
 /** HP changes scale with their share (a third of the bar is full strength) unless the look says not to. */
 const strengthOf = (event: VfxEvent) =>
   event.kind === "damage" || event.kind === "heal" ? effectStrength(event.share, event.scale ?? true) : 1;
@@ -52,7 +55,7 @@ export function vfxAt(events: readonly VfxEvent[], now: number, options: { reduc
     .sort((a, b) => a.at - b.at)
     .flatMap((event) => {
       const big = event.kind === "damage" && Boolean(event.big);
-      const t = (now - event.at) / DURATION[big ? "bigDamage" : event.kind];
+      const t = (now - event.at) / vfxDuration(event);
       if (t < 0 || t >= 1) return [];
       const motion = !options.reduced;
       return [

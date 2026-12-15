@@ -31,24 +31,25 @@ interface D20Like {
   total?: number;
 }
 
-/**
- * dnd5e 5.3.3 without Midi: a created chat message with `flags.dnd5e.roll.type === "attack"`. Targets are actor
- * uuids with their AC (`null` under total cover). Crit: `isCritical`; miss: a fumble, or the total under the AC.
- * Total cover without a fumble tells nothing, so it counts as neither.
- */
-export function dnd5eAttack(message: { flags?: unknown; rolls?: readonly D20Like[] }): AttackResult[] {
-  const dnd5e = record(record(message.flags).dnd5e);
-  if (record(dnd5e.roll).type !== "attack") return [];
+/** AttackMessageData in dnd5e 6.1.2. A concrete token takes precedence over its shared actor. */
+export function dnd5eAttack(message: {
+  type: string;
+  system?: { targets?: unknown };
+  rolls?: readonly D20Like[];
+}): AttackResult[] {
+  const targets = message.system?.targets;
   const roll = message.rolls?.[0];
-  if (!roll) return [];
-  const targets = Array.isArray(dnd5e.targets) ? dnd5e.targets : [];
+  if (message.type !== "attack" || !roll || !Array.isArray(targets)) return [];
   return targets.flatMap((raw): AttackResult[] => {
     const entry = record(raw);
-    const target = attackTarget(entry.uuid);
+    const target = attackTarget(entry.token ?? entry.actor);
     if (!target) return [];
-    const ac = typeof entry.ac === "number" ? entry.ac : null;
+    // The system resolves total cover as a miss, including on a natural 20.
+    if (entry.ac === null) return [{ target, outcome: "miss" }];
     if (roll.isCritical) return [{ target, outcome: "crit" }];
-    const missed = roll.isFumble || (ac !== null && typeof roll.total === "number" && roll.total < ac);
+    const missed =
+      roll.isFumble ||
+      (typeof entry.ac === "number" && typeof roll.total === "number" && roll.total < entry.ac);
     return [{ target, outcome: missed ? "miss" : "hit" }];
   });
 }

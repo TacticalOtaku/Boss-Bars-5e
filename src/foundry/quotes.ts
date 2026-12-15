@@ -48,15 +48,18 @@ function targetsOf(
   result: AttackResult,
   env: Pick<FoundryEnv, "game">,
 ): { scene: SceneDocument; instance: Instance }[] {
+  const target = result.target;
+  if ("sceneId" in target) {
+    const scene = env.game.scenes.get(target.sceneId);
+    const token = scene?.tokens.get(target.tokenId);
+    const instance = token ? instanceFor(sceneItems(scene), token) : undefined;
+    return scene && instance ? [{ scene, instance }] : [];
+  }
   const found: { scene: SceneDocument; instance: Instance }[] = [];
   for (const scene of env.game.scenes.values()) {
-    const target = result.target;
-    if ("sceneId" in target && target.sceneId !== scene.id) continue;
+    const tokens = scene.tokens.filter((token) => token.actorLink && token.actorId === target.actorId);
+    if (!tokens.length) continue;
     const items = sceneItems(scene);
-    const tokens =
-      "tokenId" in target
-        ? scene.tokens.filter((token) => token.id === target.tokenId)
-        : scene.tokens.filter((token) => token.actorLink && token.actorId === target.actorId);
     for (const token of tokens) {
       const instance = instanceFor(items, token);
       if (instance && !found.some((each) => each.instance.id === instance.id))
@@ -117,14 +120,16 @@ export function startQuoteWatch(hud: BossHud, env: FoundryEnv = liveFoundryEnv()
   });
 
   // One turn of one combatant per round speaks once, whatever rewinds or reorders happen.
-  const turns = new Set<string>();
+  const turns = new WeakMap<CombatDocument, Set<string>>();
   env.Hooks.on(
     "combatTurnChange",
     (combat: CombatDocument, _prior: unknown, current: { round: number; combatantId: string | null }) => {
       if (!env.game.user.isActiveGM || !current.combatantId) return;
       const key = `${combat.id}:${current.round}:${current.combatantId}`;
-      if (turns.has(key)) return;
-      turns.add(key);
+      const spoken = turns.get(combat) ?? new Set<string>();
+      if (spoken.has(key)) return;
+      spoken.add(key);
+      turns.set(combat, spoken);
       const combatant = combat.combatants.get(current.combatantId);
       const scene = env.game.scenes.get(combatant?.sceneId ?? "");
       const token = scene?.tokens.get(combatant?.tokenId ?? "");
@@ -133,17 +138,18 @@ export function startQuoteWatch(hud: BossHud, env: FoundryEnv = liveFoundryEnv()
     },
   );
 
-  // shortcut: a re-rolled attack in the same Midi card counts once; per message and boss is enough for 1.0.
-  const attacks = new Set<string>();
+  // Re-rolling in the same Midi card counts once. Release the history with its chat message.
+  const attacks = new WeakMap<ChatMessageDocument, Set<string>>();
   const onAttack = (message: ChatMessageDocument, results: AttackResult[] | null) => {
-    if (!env.game.user.isActiveGM || !results) return;
+    if (!env.game.user.isActiveGM || !results?.length) return;
+    const spoken = attacks.get(message) ?? new Set<string>();
     const attacker = attackerOf(message, env);
     for (const result of results) {
       if (result.outcome === "hit") continue;
       for (const { scene, instance } of targetsOf(result, env)) {
-        const key = `${message.id}:${instance.id}`;
-        if (attacks.has(key)) continue;
-        attacks.add(key);
+        if (spoken.has(instance.id)) continue;
+        spoken.add(instance.id);
+        attacks.set(message, spoken);
         applyQuoteEvents(scene, instance.id, [{ type: result.outcome, attacker }], env);
       }
     }

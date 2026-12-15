@@ -17,11 +17,11 @@ function flatten(value: Strings, prefix = ""): Record<string, string> {
 const placeholders = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(([match]) => match).sort();
 
 describe("module manifest", () => {
-  it("targets Foundry 14.367 and dnd5e 5.3.3", () => {
+  it("targets Foundry 14.371 and dnd5e 6.1.2", () => {
     expect(manifest.id).toBe("boss-bars-5e");
-    expect(manifest.compatibility).toEqual({ minimum: "14", verified: "14.367", maximum: "14" });
+    expect(manifest.compatibility).toEqual({ minimum: "14.371", verified: "14.371", maximum: "14" });
     expect(manifest.relationships.systems).toEqual([
-      { id: "dnd5e", type: "system", compatibility: { minimum: "5.3.3", verified: "5.3.3" } },
+      { id: "dnd5e", type: "system", compatibility: { minimum: "6.1.2", verified: "6.1.2" } },
     ]);
   });
 

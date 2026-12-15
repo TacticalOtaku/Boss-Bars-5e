@@ -9,16 +9,9 @@ import {
   type Layout,
   type LayoutOverride,
 } from "../core/layout";
-import type { ReadResult } from "../core/schema";
-
-/** The world layout as stored (the old "players may collapse" setting seeds it until the first save). */
-export function storedLayout(env: Pick<FoundryEnv, "game"> = liveFoundryEnv()): ReadResult<Layout> {
-  const legacy = env.game.settings.get(MODULE_ID, "playersMayCollapse") !== false;
-  return readLayout(env.game.settings.get(MODULE_ID, "layout"), legacy);
-}
 
 export function worldLayout(env: Pick<FoundryEnv, "game"> = liveFoundryEnv()): Layout {
-  const read = storedLayout(env);
+  const read = readLayout(env.game.settings.get(MODULE_ID, "layout"));
   return read.status === "ok" ? read.value : DEFAULT_LAYOUT;
 }
 

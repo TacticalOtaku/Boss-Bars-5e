@@ -2,6 +2,7 @@
   "BB5E": {
     "Title": "Boss Bars 5e",
     "Bar": {
+      "Turn": "Current turn",
       "Collapse": "Collapse the boss bar",
       "Expand": "Expand the boss bar",
       "Defeated": "Defeated"
@@ -24,6 +25,7 @@
       "Body": "Close the window and discard the changes?"
     },
     "Profile": {
+      "New": "New profile",
       "Open": "Boss Bars profile",
       "Title": "Boss Bars profile",
       "Tab": {
@@ -125,7 +127,14 @@
       "NoSelection": "Select one token on this scene first.",
       "Say": "Say",
       "ChooseQuote": "Quote of the profile",
-      "OwnText": "Own line"
+      "OwnText": "Own line",
+      "Crop": "Crop portrait",
+      "Visible": "Shown",
+      "OnlyShown": "Shown only",
+      "Search": "Token or boss name",
+      "Hidden": "Hidden token",
+      "Reset": "Clear filters",
+      "ConfirmHide": "Hide all bars and cards on this scene, including those outside the filter?"
     },
     "Music": {
       "Search": "Search playlists and tracks",
@@ -139,8 +148,7 @@
       "Priority": "Priority",
       "PriorityHint": "With several bosses the highest priority plays; then the larger bar, then the one shown first.",
       "Fade": "Transition, seconds",
-      "FadeHint": "How long the music fades out and in.",
-      "EliteHint": "Music is for bosses only."
+      "FadeHint": "How long the music fades out and in."
     },
     "Quotes": {
       "Hint": "Lines the boss says over its bar; everyone sees them. Crit and miss work only when the attacker targeted the boss before rolling.",
@@ -175,7 +183,6 @@
       "Remove": "Remove quote",
       "Add": "Add quote",
       "Limits": "Up to 30 quotes, 10 variants of 200 characters each.",
-      "EliteHint": "Quotes are for bosses only.",
       "SampleAttacker": "Tarn"
     },
     "Phases": {
@@ -202,7 +209,6 @@
       "Remove": "Remove phase",
       "Add": "Add phase",
       "Limits": "Up to 6 phases; thresholds 5–95%, at least 8% apart.",
-      "EliteHint": "Phases are for bosses only.",
       "FillMode": {
         "Label": "Fill with phases",
         "Segments": "Segments: the bar is all HP, ticks at thresholds",
@@ -369,7 +375,10 @@
         "Neon": "Neon",
         "Parchment": "Parchment and Ink",
         "Minimal": "Minimal",
-        "Steel": "Steel and Blood"
+        "Steel": "Steel and Blood",
+        "Aurora": "Northern lights",
+        "Eclipse": "Eclipse",
+        "Archive": "Archive"
       },
       "Layout": {
         "A": "Classic",
@@ -448,9 +457,9 @@
       "Nothing": "Nothing found.",
       "Copy": "Make a copy",
       "Remove": "Delete",
-      "Sheet": "Preview sheet",
+      "Sheet": "Gallery",
       "Name": "Name",
-      "ReadOnly": "Built-in: read only. Make a copy to edit it.",
+      "ReadOnly": "Make a copy to edit a built-in template.",
       "ColorsHint": "Up to 5 colours, #rrggbb, separated by commas.",
       "Looks": "Looks",
       "All": "All",
@@ -460,7 +469,9 @@
       "RemoveTitle": "Delete from the library",
       "RemoveBody": "Delete “{name}”?",
       "RemoveUsed": "“{name}” is used by {count} own look(s); they will take Classic RPG for this category. Delete?",
-      "Imported": "Imported: {looks} look(s), {presets} preset(s). Save to keep them."
+      "Imported": "Imported: {looks} look(s), {presets} preset(s). Save to keep them.",
+      "Health": "Preview HP",
+      "Detail": "Back to editor"
     },
     "Workshop": {
       "Look": "Look",
@@ -624,7 +635,9 @@
       "Fireflies": "Fireflies",
       "Embers": "Rising embers",
       "Sparkles": "Twinkling sparkles",
-      "Ink": "Ink on paper"
+      "Ink": "Ink on paper",
+      "Aurora": "Aurora",
+      "Solar": "Corona"
     },
     "Preview": {
       "Play": "Play an effect",
@@ -647,7 +660,6 @@
       "NoProfiles": "No profiles yet.",
       "DropHint": "Drop an actor here to set up its profile.",
       "WorldActorsOnly": "Only actors of this world can have a profile.",
-      "Sections": "Sections",
       "OnStage": "on stage",
       "OnStageHint": "Shown on the viewed scene"
     }

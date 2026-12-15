@@ -1,3 +1,4 @@
+import { BUILTIN_LOOKS } from "../core/look/builtin";
 import { MODULE_ID } from "../constants";
 import { readProfile, type ProfileKind } from "../core/profile";
 import { readSettingsFile, settingsFile, SETTING_KEYS } from "../core/settings-file";
@@ -27,15 +28,12 @@ export interface HubProfileRow {
   playerName: string;
 }
 
-/**
- * The hub's "Profiles" list (stage 13): boss and elite profiles apart, by name, filtered by the actor name or the
- * name players see. Data written by a newer version is listed apart and never offered for editing.
- */
-export function profileRows(
-  actors: readonly HubActor[],
-  query: string,
-): { bosses: HubProfileRow[]; elites: HubProfileRow[]; newer: { id: string; name: string }[] } {
-  const needle = query.trim().toLocaleLowerCase();
+/** Group and sort once. The rendered roster filters in place as the GM types. */
+export function profileRows(actors: readonly HubActor[]): {
+  bosses: HubProfileRow[];
+  elites: HubProfileRow[];
+  newer: { id: string; name: string }[];
+} {
   const rows: HubProfileRow[] = [];
   const newer: { id: string; name: string }[] = [];
   for (const actor of actors) {
@@ -43,9 +41,7 @@ export function profileRows(
     if (read.status === "newer") newer.push({ id: actor.id, name: actor.name });
     if (read.status !== "ok") continue;
     const { kind, playerName } = read.value;
-    const haystack = `${actor.name}\n${playerName}`.toLocaleLowerCase();
-    if (!needle || haystack.includes(needle))
-      rows.push({ id: actor.id, name: actor.name, img: actor.img, kind, playerName });
+    rows.push({ id: actor.id, name: actor.name, img: actor.img, kind, playerName });
   }
   rows.sort((a, b) => a.name.localeCompare(b.name));
   return {
@@ -158,8 +154,8 @@ class Hub extends HandlebarsApplicationMixin(ApplicationV2) {
         img: actor.img,
         profile: actor.flags[MODULE_ID]?.profile,
       }));
-    const all = profileRows(actors, "");
-    const rows = this.#section === "profiles" ? profileRows(actors, this.#query) : null;
+    const all = profileRows(actors);
+    const rows = this.#section === "profiles" ? all : null;
     // Who is on the viewed scene: the roster marks them, the navigation counts them.
     const scene = canvas?.scene ?? null;
     const items = sceneItems(scene);
@@ -176,7 +172,7 @@ class Hub extends HandlebarsApplicationMixin(ApplicationV2) {
       scene: items.length,
       profiles: all.bosses.length + all.elites.length,
       ranks: currentRanks().length,
-      library: (library?.looks.length ?? 0) + (library?.presets.length ?? 0),
+      library: BUILTIN_LOOKS.length + (library?.looks.length ?? 0),
     };
     const mark = (row: { id: string }) => ({
       ...row,
@@ -205,24 +201,49 @@ class Hub extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     this.element.dataset.section = this.#section;
     if (options.isFirstRender) this.#listen();
+    this.#filterProfiles();
     await this.#mount();
   }
 
   override async _onFirstRender(context: Record<string, unknown>, options: Record<string, unknown>) {
     await super._onFirstRender(context, options);
     // Profiles come and go from actor sheets, the token HUD and the API: the list follows.
-    const refresh = () => {
+    const refresh = (actor: ActorDocument, changed?: Record<string, unknown>) => {
+      if (changed && !Object.keys(changed).some((key) => ["flags", "name", "img"].includes(key))) return;
       if (this.#child && !alive(this.#child)) this.#actorId = null;
-      if (this.#section === "profiles") void this.render({ parts: ["list"] });
+      if (this.#section === "profiles" && actor.id === this.#actorId && !game.actors.get(actor.id))
+        this.#actorId = null;
+      void this.render({ parts: this.#section === "profiles" ? ["nav", "list"] : ["nav"] });
     };
-    this.#hooks = ["createActor", "updateActor", "deleteActor"].map((hook) => [
-      hook,
-      Hooks.on(hook, refresh),
+    this.#hooks = [
+      ["updateActor", Hooks.on("updateActor", refresh)],
+      ...["createActor", "deleteActor"].map((hook): [string, number] => [
+        hook,
+        Hooks.on(hook, (actor: ActorDocument) => refresh(actor)),
+      ]),
+    ];
+    // HP, time and effects do not change navigation. Keep search focus and roster scroll intact.
+    let stamp = this.#stamp();
+    this.#unsubscribe = this.host.hud.subscribe(() => {
+      const next = this.#stamp();
+      if (stamp === next) return;
+      stamp = next;
+      void this.render({ parts: this.#section === "profiles" ? ["nav", "list"] : ["nav"] });
+    });
+  }
+
+  #stamp() {
+    const scene = canvas?.scene;
+    return JSON.stringify([
+      scene?.id,
+      sceneItems(scene).map(
+        ({ source, actorId, tokenId }) => source ?? actorId ?? scene?.tokens.get(tokenId ?? "")?.actorId,
+      ),
+      ...["ranks", "library"].map((key) => {
+        const value = game.settings.get(MODULE_ID, key) as { items?: unknown[]; looks?: unknown[] };
+        return value?.items?.length ?? value?.looks?.length;
+      }),
     ]);
-    // Bars shown or hidden: the counts and the roster's stage marks follow.
-    this.#unsubscribe = this.host.hud.subscribe(
-      () => void this.render({ parts: this.#section === "profiles" ? ["nav", "list"] : ["nav"] }),
-    );
   }
 
   override _onClose(options: Record<string, unknown>) {
@@ -239,16 +260,25 @@ class Hub extends HandlebarsApplicationMixin(ApplicationV2) {
     return super.close(options);
   }
 
+  #filterProfiles() {
+    const needle = this.#query.trim().toLocaleLowerCase();
+    const roster = this.element.querySelector(".bb5e-hub__list");
+    if (!roster) return;
+    let matches = 0;
+    for (const row of roster.querySelectorAll<HTMLElement>("[data-search]")) {
+      row.hidden = !(row.dataset.search ?? "").toLocaleLowerCase().includes(needle);
+      if (!row.hidden) matches++;
+    }
+    const empty = roster.querySelector<HTMLElement>("[data-no-results]");
+    if (empty) empty.hidden = !needle || matches > 0;
+  }
+
   #listen() {
     this.element.addEventListener("input", (event) => {
       const target = event.target as HTMLInputElement;
       if (target.name !== "hubSearch") return;
       this.#query = target.value;
-      void this.render({ parts: ["list"] }).then(() => {
-        const search = this.element.querySelector<HTMLInputElement>('[name="hubSearch"]');
-        search?.focus();
-        search?.setSelectionRange(search.value.length, search.value.length);
-      });
+      this.#filterProfiles();
     });
     // An actor dropped from the sidebar opens its profile (a new one if it has none).
     this.element.addEventListener("dragover", (event) => {
@@ -286,7 +316,11 @@ class Hub extends HandlebarsApplicationMixin(ApplicationV2) {
     let child: ApplicationV2Instance | null = null;
     switch (this.#section) {
       case "scene":
-        child = hostActiveBosses(slot, this.host.hud, { openLayout: this.host.openLayout });
+        child = hostActiveBosses(slot, this.host.hud, {
+          openLayout: this.host.openLayout,
+          openProfile: (actor) => void this.show("profiles", actor),
+          fromSelection: () => void Hub.#onAdd.call(this),
+        });
         break;
       case "profiles": {
         const actor = this.#actorId ? game.actors.get(this.#actorId) : undefined;

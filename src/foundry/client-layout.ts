@@ -24,7 +24,7 @@ function read(env: Pick<FoundryEnv, "game">): ClientLayout | null {
   let preferences: Layout | undefined;
   if (raw.preferences !== undefined) {
     if (!isRecord(raw.preferences)) return null;
-    const result = readLayout({ ...raw.preferences, dataVersion: 1 }, true);
+    const result = readLayout({ ...raw.preferences, dataVersion: 1 });
     if (result.status !== "ok") return null;
     preferences = result.value;
   }

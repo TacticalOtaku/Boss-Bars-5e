@@ -146,7 +146,10 @@
   max-width: 30em;
   margin: 0;
   color: var(--bb5e-ink);
-  font: italic 0.9375em / 1.3 var(--bb5e-font-display);
+  font:
+    500 0.9375em / 1.4 "BB5E Onest",
+    system-ui,
+    sans-serif;
   text-shadow:
     0 1px 3px #000,
     0 0 0.5em #000;
@@ -200,7 +203,10 @@
 .bb5e-boss__title {
   overflow: hidden;
   color: var(--bb5e-title, var(--bb5e-gold));
-  font: italic var(--bb5e-title-size, 0.8125em) / 1.2 var(--bb5e-font-display);
+  font:
+    500 var(--bb5e-title-size, 0.85em) / 1.25 "BB5E Onest",
+    system-ui,
+    sans-serif;
   text-overflow: ellipsis;
   text-shadow:
     0 1px 0 rgb(0 0 0 / 90%),
@@ -227,7 +233,10 @@
     inset 0 0 0.4em rgb(0 0 0 / 60%);
   color: var(--bb5e-title, var(--bb5e-gold));
   text-shadow: 0 0 0.4em color-mix(in srgb, var(--bb5e-title, var(--bb5e-gold)) 60%, transparent);
-  font: 600 calc(var(--bb5e-title-size, 0.8125em) * 0.9) / 1.4 var(--bb5e-font-display);
+  font:
+    600 calc(var(--bb5e-title-size, 0.8125em) * 0.9) / 1.4 "BB5E Onest",
+    system-ui,
+    sans-serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -357,7 +366,9 @@
   z-index: 3;
   translate: 0 -50%;
   color: #fff;
-  font: 0.6875em / 1 monospace;
+  font:
+    600 0.75em / 1 "BB5E JetBrains Mono",
+    monospace;
   text-shadow: 0 0 0.2em #000;
 }
 
@@ -475,6 +486,11 @@
     > * {
       visibility: hidden;
     }
+  }
+
+  // Keep the decorative segment grid even with a WebGL fill.
+  &:is([data-look-segments="every"], [data-look-bar="segmented"]) .bb5e-boss__meter::before {
+    visibility: visible;
   }
 
   .bb5e-boss__frame::before,

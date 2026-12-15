@@ -10,29 +10,43 @@
       <span class="bb5e-library__filters">
         {{#each filters}}<button type="button" data-action="filter" data-filter="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
       </span>
+      <button type="button" data-action="sheet" aria-pressed="{{#if sheet}}true{{else}}false{{/if}}">
+        {{#if sheet}}<i class="fa-solid fa-list" inert></i> {{localize "BB5E.Library.Detail"}}{{else}}<i class="fa-solid fa-table-cells" inert></i> {{localize "BB5E.Library.Sheet"}}{{/if}}
+      </button>
       <button type="button" data-action="importFile"><i class="fa-solid fa-file-import" inert></i> {{localize "BB5E.Library.Import"}}</button>
       <button type="button" data-action="exportAll"><i class="fa-solid fa-file-export" inert></i> {{localize "BB5E.Library.ExportAll"}}</button>
     </div>
     <div class="bb5e-library__body">
+      {{#unless sheet}}
       <ul class="bb5e-library__list">
         {{#each items}}
         <li><button type="button" data-action="select" data-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
-          {{name}}{{#if builtIn}} <span class="bb5e-library__badge">{{localize "BB5E.Library.BuiltInBadge"}}</span>{{/if}}
+          <span class="bb5e-library__name">{{name}}</span>{{#if builtIn}} <span class="bb5e-library__badge">{{localize "BB5E.Library.BuiltInBadge"}}</span>{{/if}}
         </button></li>
         {{else}}
         <li class="hint">{{localize "BB5E.Library.Nothing"}}</li>
         {{/each}}
       </ul>
+      {{/unless}}
       {{#if sheet}}
       <div class="bb5e-library__sheet">
         {{#each sheetItems}}
-        <figure><div class="bb5e-preview bb5e-library__tile" data-sheet-id="{{id}}"></div><figcaption>{{name}}</figcaption></figure>
+        <figure data-sheet-name="{{name}}">
+          <div class="bb5e-preview bb5e-library__tile" data-sheet-id="{{id}}" inert></div>
+          <figcaption><button type="button" data-action="select" data-id="{{id}}">{{name}} <i class="fa-solid fa-arrow-right" inert></i></button></figcaption>
+        </figure>
         {{/each}}
+        <p class="hint" data-sheet-empty hidden>{{localize "BB5E.Library.Nothing"}}</p>
       </div>
       {{else}}
       {{#if detail}}
       <div class="bb5e-library__detail">
+        <h3 class="bb5e-library__title">{{detail.name}}</h3>
         <div class="bb5e-preview bb5e-library__boss"></div>
+        <label class="bb5e-library__slider">{{localize "BB5E.Library.Health"}}
+          <input type="range" min="0" max="100" step="1" name="previewHp" value="{{percent}}">
+          <output data-percent>{{percent}}%</output>
+        </label>
         <div class="bb5e-preview bb5e-library__card"></div>
         <div class="bb5e-library__play" role="group" aria-label="{{localize "BB5E.Preview.Play"}}">
           {{#each steps}}<button type="button" data-action="play" data-step="{{step}}">{{label}}</button>{{/each}}
@@ -43,7 +57,6 @@
           <button type="button" data-action="exportItem"><i class="fa-solid fa-file-export" inert></i> {{localize "BB5E.Library.ExportItem"}}</button>
           <button type="button" class="bb5e-footer__remove" data-action="remove"><i class="fa-solid fa-trash" inert></i> {{localize "BB5E.Library.Remove"}}</button>
           {{/if}}
-          <button type="button" data-action="sheet"><i class="fa-solid fa-table-cells" inert></i> {{localize "BB5E.Library.Sheet"}}</button>
         </div>
         {{#if detail.own}}
         <div class="form-group">

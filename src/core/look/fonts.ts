@@ -5,7 +5,7 @@ const SCRIPT = '"Segoe Script", cursive';
 const MONO = '"Courier New", monospace';
 
 /**
- * The 30 built-in fonts (spec §9, ticket #5; OFL 1.1, `latin` + `cyrillic` from Fontsource): id → file stem, the
+ * The 32 built-in fonts (spec §9, ticket #5; OFL 1.1, `latin` + `cyrillic` from Fontsource): id → file stem, the
  * faces shipped ("wght" is a variable file covering `range`), the fallback stack. `bold` is true only when a real
  * bold face ships: there is no synthetic bold.
  */
@@ -16,6 +16,8 @@ const CATALOG: {
   range?: string;
   fallback: string;
 }[] = [
+  { id: "onest", name: "Onest", weights: ["wght"], range: "100 900", fallback: SANS },
+  { id: "jetbrains-mono", name: "JetBrains Mono", weights: ["wght"], range: "100 800", fallback: MONO },
   { id: "cormorant", name: "Cormorant", weights: ["wght"], range: "300 700", fallback: SERIF },
   { id: "yeseva-one", name: "Yeseva One", weights: ["400"], fallback: SERIF },
   { id: "philosopher", name: "Philosopher", weights: ["400", "700"], fallback: SERIF },

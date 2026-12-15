@@ -12,10 +12,8 @@ import {
 const screen = { w: 1600, h: 900 };
 
 describe("readLayout", () => {
-  it("uses the defaults when nothing is saved, with the legacy collapse setting", () => {
-    expect(readLayout(undefined, true)).toEqual({ status: "ok", value: DEFAULT_LAYOUT });
-    const legacy = readLayout({}, false);
-    expect(legacy.status === "ok" && legacy.value.bosses.collapse).toBe(false);
+  it("uses the defaults when nothing is saved", () => {
+    expect(readLayout(undefined)).toEqual({ status: "ok", value: DEFAULT_LAYOUT });
     expect(DEFAULT_LAYOUT).toEqual({
       bosses: { anchor: "tc", dx: 0, dy: 16, dir: "down", collapse: true },
       elites: { anchor: "ml", dx: 104, dy: 0, dir: "down", collapse: true, max: 12 },
@@ -23,19 +21,16 @@ describe("readLayout", () => {
   });
 
   it("normalises blocks: unknown anchor, rows for elites, max out of range, absurd offsets", () => {
-    const read = readLayout(
-      {
-        dataVersion: 1,
-        bosses: { anchor: "zz", dx: "5", dy: 1e9, dir: "row", collapse: false },
-        elites: { anchor: "br", dx: -20, dy: -30, dir: "row", collapse: true, max: 99 },
-      },
-      true,
-    );
+    const read = readLayout({
+      dataVersion: 1,
+      bosses: { anchor: "zz", dx: "5", dy: 1e9, dir: "row", collapse: false },
+      elites: { anchor: "br", dx: -20, dy: -30, dir: "row", collapse: true, max: 99 },
+    });
     expect(read.status === "ok" && read.value).toEqual({
       bosses: { anchor: "tc", dx: 5, dy: 10000, dir: "row", collapse: false },
       elites: { anchor: "br", dx: -20, dy: -30, dir: "down", collapse: true, max: 20 },
     });
-    expect(readLayout({ dataVersion: 2, bosses: {} }, true).status).toBe("newer");
+    expect(readLayout({ dataVersion: 2, bosses: {} }).status).toBe("newer");
   });
 
   it("lets a scene override whole blocks", () => {

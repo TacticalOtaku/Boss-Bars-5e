@@ -1,3 +1,6 @@
+import { aggregate, hpFraction } from "../core/aggregate";
+import { readHp } from "../integrations/dnd5e/actor";
+import { formatNumbers } from "../ui/dom";
 import { MODULE_ID } from "../constants";
 import type { Instance } from "../core/instances";
 import { phaseIndex, romanNumeral } from "../core/phases";
@@ -11,10 +14,15 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** The layout mode, which runs over the scene with its own panel. */
 export interface PanelLinks {
   openLayout(): void;
+  openProfile(actor: ActorDocument): void;
+  fromSelection(): void;
 }
 
 interface Row {
   kind: ProfileKind;
+  actorId: string;
+  health: { text: string; percent: number; low: boolean } | null;
+  hidden: boolean;
   /** Any of the subject's tokens: "show" picks the binding from the profile's display mode. */
   tokenId: string;
   instanceId: string | null;
@@ -38,8 +46,22 @@ function rowOf(
   profile: Profile,
   actor: ActorDocument,
   instance: Instance | undefined,
-  label: { name: string; count: number; tokenId: string },
+  name: string,
+  tokens: TokenDocument[],
 ): Row {
+  // Only the GM panel receives these numbers. Use the same linked-actor rules as the HUD.
+  const total = aggregate(
+    tokens.map((token) => ({
+      tokenId: token.id,
+      linked: token.actorLink,
+      hidden: token.hidden,
+      defeated: false,
+      hp: token.actor ? readHp(token.actor) : null,
+    })),
+    true,
+  );
+  const hp = total?.hp;
+  const fraction = hp ? hpFraction(hp) : null;
   const counters = instance
     ? profile.miniBars.flatMap(({ id, label, source }) =>
         source.type === "counter"
@@ -67,10 +89,20 @@ function rowOf(
   const current = phaseIndex(phases, instance?.phase);
   return {
     kind: profile.kind,
-    tokenId: label.tokenId,
+    actorId: actor.id,
+    tokenId: tokens[0]?.id ?? "",
+    hidden: total?.hidden ?? false,
+    health:
+      hp && fraction !== null
+        ? {
+            text: formatNumbers({ value: hp.value, max: hp.effectiveMax, temp: hp.temp }),
+            percent: fraction * 100,
+            low: fraction <= 0.25,
+          }
+        : null,
     instanceId: instance?.id ?? null,
-    name: profile.playerName ? `${label.name} (${profile.playerName})` : label.name,
-    count: label.count,
+    name: profile.playerName ? `${name} (${profile.playerName})` : name,
+    count: tokens.length,
     img: profile.portrait ?? actor.img,
     order: instance?.order ?? Number.POSITIVE_INFINITY,
     counters,
@@ -97,39 +129,49 @@ function rowOf(
 function sceneRows(scene: SceneDocument): Row[] {
   const items = sceneItems(scene);
   const rows: Row[] = [];
+  const byActor = new Map<string, TokenDocument[]>();
+  const profiles = new Map<string, Profile | null>();
+  const profileOf = (actor: ActorDocument) => {
+    if (!profiles.has(actor.id)) {
+      const read = readProfile(actor.flags[MODULE_ID]?.profile);
+      profiles.set(actor.id, read.status === "ok" ? read.value : null);
+    }
+    return profiles.get(actor.id);
+  };
+  for (const token of scene.tokens.values()) {
+    if (!token.actorId) continue;
+    const group = byActor.get(token.actorId) ?? [];
+    group.push(token);
+    byActor.set(token.actorId, group);
+  }
   for (const item of items) {
     const actor = profileActorOf(scene, item);
-    const profile = readProfile(actor?.flags[MODULE_ID]?.profile);
-    if (!actor || profile.status !== "ok") continue;
-    const tokens = item.tokenId
-      ? scene.tokens.filter((token) => token.id === item.tokenId)
-      : scene.tokens.filter((token) => token.actorId === item.actorId);
-    const name = item.source
-      ? actor.prototypeToken?.name || actor.name
-      : (item.tokenId && tokens[0]?.name) || actor.name;
-    rows.push(
-      rowOf(profile.value, actor, item, { name, count: tokens.length, tokenId: tokens[0]?.id ?? "" }),
-    );
+    const profile = actor && profileOf(actor);
+    if (!actor || !profile) continue;
+    const token = item.tokenId ? scene.tokens.get(item.tokenId) : undefined;
+    const tokens = item.tokenId ? (token ? [token] : []) : (byActor.get(item.actorId ?? "") ?? []);
+    const name = item.source ? actor.prototypeToken?.name || actor.name : token?.name || actor.name;
+    rows.push(rowOf(profile, actor, item, name, tokens));
   }
-  // shortcut: every token of a boss whose bar moved onto a form is left out, not just the fallen one; fine while
-  // forms are used one boss token at a time.
   const sources = new Set(items.flatMap((item) => (item.source ? [item.source] : [])));
-  const hidden = new Map<string, Row>();
-  for (const token of scene.tokens.values()) {
-    const actor = token.baseActor;
-    const profile = readProfile(actor?.flags[MODULE_ID]?.profile);
-    if (!actor || profile.status !== "ok" || sources.has(actor.id) || instanceFor(items, token)) continue;
-    const byActor = profile.value.displayMode === "actor";
-    const key = byActor ? `actor:${actor.id}` : token.id;
-    const existing = hidden.get(key);
-    if (existing) existing.count += 1;
-    else {
-      const name = byActor ? actor.name : token.name;
-      hidden.set(key, rowOf(profile.value, actor, undefined, { name, count: 1, tokenId: token.id }));
-    }
+  const hidden: Row[] = [];
+  for (const [id, tokens] of byActor) {
+    const actor = tokens[0]?.baseActor;
+    if (!actor || sources.has(id)) continue;
+    const profile = profileOf(actor);
+    if (!profile) continue;
+    const available = tokens.filter((token) => !instanceFor(items, token));
+    if (!available.length) continue;
+    if (profile.displayMode === "actor") hidden.push(rowOf(profile, actor, undefined, actor.name, available));
+    else for (const token of available) hidden.push(rowOf(profile, actor, undefined, token.name, [token]));
   }
   rows.sort((a, b) => a.order - b.order);
-  return [...rows, ...[...hidden.values()].sort((a, b) => a.name.localeCompare(b.name))];
+  return [...rows, ...hidden.sort((a, b) => a.name.localeCompare(b.name))];
+}
+
+function panelData() {
+  const scene = canvas?.scene;
+  return { id: scene?.id, name: scene?.name, rows: scene ? sceneRows(scene) : [] };
 }
 
 /** "Active bosses": show or hide each boss and elite of the viewed scene, or all of them. */
@@ -139,6 +181,12 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["bb5e-app", "bb5e-hosted"],
     window: { frame: false, positioned: false },
     actions: {
+      editProfile: ActiveBosses.#onEditProfile,
+      fromSelection(this: ActiveBosses) {
+        this.#open.fromSelection();
+      },
+      onlyShown: ActiveBosses.#onOnlyShown,
+      clearFilter: ActiveBosses.#onClearFilter,
       toggle: ActiveBosses.#onToggle,
       counter: ActiveBosses.#onCounter,
       toggleStatus: ActiveBosses.#onToggleStatus,
@@ -159,6 +207,8 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
+  #query = "";
+  #onlyShown = false;
   readonly #hud: BossHud;
   readonly #open: PanelLinks;
   #unsubscribe: (() => void) | null = null;
@@ -178,12 +228,22 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
     mountHosted(this.slot, element);
   }
 
+  #pending: ReturnType<typeof panelData> | null = null;
+  #stamp = "";
+
   override async _prepareContext(options: Record<string, unknown>) {
-    const scene = canvas?.scene ?? null;
-    const rows = (scene ? sceneRows(scene) : []).map((row) => ({ ...row, many: row.count > 1 }));
+    const data = this.#pending ?? panelData();
+    this.#pending = null;
+    this.#stamp = JSON.stringify(data);
+    const rows = data.rows.map((row) => ({ ...row, many: row.count > 1 }));
     return {
       ...(await super._prepareContext(options)),
-      hasScene: Boolean(scene),
+      hasScene: Boolean(data.id),
+      sceneName: data.name,
+      query: this.#query,
+      onlyShown: this.#onlyShown,
+      shown: rows.filter((row) => row.instanceId).length,
+      total: rows.length,
       bosses: rows.filter((row) => row.kind === "boss"),
       elites: rows.filter((row) => row.kind === "elite"),
       anyRows: rows.length > 0,
@@ -191,10 +251,7 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
-  /**
-   * Own lines being typed and the quote picked survive the re-render every HUD recompute brings; the named fields
-   * keep their focus through Foundry's part sync.
-   */
+  /** Keep typed lines and selected quotes when HP or scene data changes. */
   #drafts = new Map<string, string>();
   #picked = new Map<string, string>();
 
@@ -211,6 +268,7 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
 
   override async _onRender(context: Record<string, unknown>, options: Record<string, unknown>) {
     await super._onRender(context, options);
+    this.#filter();
     for (const row of this.element.querySelectorAll<HTMLElement>("[data-instance-id]")) {
       const id = row.dataset.instanceId ?? "";
       const text = row.querySelector<HTMLInputElement>("[data-say-text]");
@@ -225,13 +283,68 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
 
   override async _onFirstRender(context: Record<string, unknown>, options: Record<string, unknown>) {
     await super._onFirstRender(context, options);
-    this.#unsubscribe = this.#hud.subscribe(() => void this.render());
+    this.element.addEventListener("input", (event) => {
+      const field = event.target as HTMLInputElement;
+      if (field.name !== "sceneSearch") return;
+      this.#query = field.value;
+      this.#filter();
+    });
+    this.#unsubscribe = this.#hud.subscribe(() => {
+      // Combat ticks and unrelated document updates should leave the form and focus intact.
+      const next = panelData();
+      if (this.#pending) this.#pending = next;
+      else if (JSON.stringify(next) !== this.#stamp) {
+        this.#pending = next;
+        void this.render();
+      }
+    });
   }
 
   override _onClose(options: Record<string, unknown>) {
     super._onClose(options);
     this.#unsubscribe?.();
     this.#unsubscribe = null;
+  }
+
+  #filter() {
+    const query = this.#query.trim().toLocaleLowerCase();
+    let matches = 0;
+    for (const group of this.element.querySelectorAll<HTMLElement>("[data-roster]")) {
+      let count = 0;
+      for (const row of group.querySelectorAll<HTMLElement>("[data-token-id]")) {
+        row.hidden =
+          (this.#onlyShown && !row.dataset.instanceId) ||
+          !(row.dataset.name ?? "").toLocaleLowerCase().includes(query);
+        if (!row.hidden) count++;
+      }
+      group.hidden = !count;
+      matches += count;
+    }
+    const empty = this.element.querySelector<HTMLElement>("[data-no-results]");
+    if (empty) empty.hidden = matches > 0;
+  }
+
+  static #onOnlyShown(this: ActiveBosses, _event: Event, target: HTMLElement) {
+    this.#onlyShown = !this.#onlyShown;
+    target.setAttribute("aria-pressed", String(this.#onlyShown));
+    this.#filter();
+  }
+
+  static #onClearFilter(this: ActiveBosses) {
+    this.#query = "";
+    this.#onlyShown = false;
+    const field = this.element.querySelector<HTMLInputElement>('[name="sceneSearch"]');
+    if (field) {
+      field.value = "";
+      field.focus();
+    }
+    this.element.querySelector('[data-action="onlyShown"]')?.setAttribute("aria-pressed", "false");
+    this.#filter();
+  }
+
+  static #onEditProfile(this: ActiveBosses, _event: Event, target: HTMLElement) {
+    const actor = game.actors.get(target.dataset.actorId ?? "");
+    if (actor) this.#open.openProfile(actor);
   }
 
   static async #onToggle(this: ActiveBosses, _event: Event, target: HTMLElement) {
@@ -308,7 +421,12 @@ class ActiveBosses extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onHideAll(this: ActiveBosses) {
     const scene = canvas?.scene;
-    if (scene) await writeOrNotify({ type: "hideAll", sceneId: scene.id });
+    if (!scene) return;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("BB5E.Panel.HideAll") },
+      content: "<p>" + game.i18n.localize("BB5E.Panel.ConfirmHide") + "</p>",
+    });
+    if (confirmed && canvas?.scene === scene) await writeOrNotify({ type: "hideAll", sceneId: scene.id });
   }
 
   static async #onOpenLayout(this: ActiveBosses) {

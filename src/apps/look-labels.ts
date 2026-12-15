@@ -167,6 +167,8 @@ export const VALUE_LABELS: Record<string, string> = {
   flame: "BB5E.Value.Flame",
   ice: "BB5E.Value.Ice",
   void: "BB5E.Value.Void",
+  aurora: "BB5E.Value.Aurora",
+  solar: "BB5E.Value.Solar",
   every: "BB5E.Value.Every",
   phases: "BB5E.Value.ByPhases",
   slide: "BB5E.Value.Slide",
@@ -189,7 +191,6 @@ export const VALUE_LABELS: Record<string, string> = {
   grid: "BB5E.Value.Grid",
 };
 
-/** Built-in font names (they are proper names, not translated) and the GM's own file. */
 /** Font names are proper names (not translated); "custom" is the GM's own woff2. */
 export const FONT_LABELS: Record<string, string> = {
   ...Object.fromEntries(Object.entries(FONTS).map(([id, font]) => [id, font.name])),

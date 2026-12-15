@@ -1,30 +1,41 @@
 <section class="bb5e-panel">
   {{#if hasScene}}
+  <header class="bb5e-panel__toolbar">
+    <strong>{{sceneName}}</strong>
+    <span class="bb5e-pill">{{localize "BB5E.Panel.Visible"}} {{shown}} / {{total}}</span>
+    <button type="button" data-action="fromSelection"><i class="fa-solid fa-crosshairs" inert></i> {{localize "BB5E.Hub.FromToken"}}</button>
+    <button type="button" data-action="openLayout"><i class="fa-solid fa-up-down-left-right" inert></i> {{localize "BB5E.Layout.Open"}}</button>
+  </header>
   {{#if anyRows}}
+  <div class="bb5e-panel__tools">
+    <input type="search" name="sceneSearch" value="{{query}}" placeholder="{{localize "BB5E.Panel.Search"}}" aria-label="{{localize "BB5E.Panel.Search"}}">
+    <button type="button" data-action="onlyShown" aria-pressed="{{#if onlyShown}}true{{else}}false{{/if}}"><i class="fa-solid fa-eye" inert></i> {{localize "BB5E.Panel.OnlyShown"}}</button>
+  </div>
   {{#if bosses.length}}
-  <h3 class="bb5e-panel__heading">{{localize "BB5E.Panel.Bosses"}}</h3>
-  <ul class="bb5e-panel__list">
-    {{#each bosses}}{{> "modules/boss-bars-5e/templates/panel-row.hbs"}}{{/each}}
-  </ul>
+  <section data-roster>
+    <h3 class="bb5e-panel__heading">{{localize "BB5E.Panel.Bosses"}} · {{bosses.length}}</h3>
+    <ul class="bb5e-panel__list">{{#each bosses}}{{> "modules/boss-bars-5e/templates/panel-row.hbs"}}{{/each}}</ul>
+  </section>
   {{/if}}
   {{#if elites.length}}
-  <h3 class="bb5e-panel__heading">{{localize "BB5E.Panel.Elites"}}</h3>
-  <ul class="bb5e-panel__list">
-    {{#each elites}}{{> "modules/boss-bars-5e/templates/panel-row.hbs"}}{{/each}}
-  </ul>
+  <section data-roster>
+    <h3 class="bb5e-panel__heading">{{localize "BB5E.Panel.Elites"}} · {{elites.length}}</h3>
+    <ul class="bb5e-panel__list">{{#each elites}}{{> "modules/boss-bars-5e/templates/panel-row.hbs"}}{{/each}}</ul>
+  </section>
   {{/if}}
+  <div class="bb5e-panel__empty" data-no-results hidden>
+    {{localize "BB5E.Library.Nothing"}}
+    <button type="button" data-action="clearFilter">{{localize "BB5E.Panel.Reset"}}</button>
+  </div>
+  <div class="bb5e-panel__actions">
+    <button type="button" class="bb5e-footer__remove" data-action="hideAll" {{#unless anyShown}}disabled{{/unless}}>
+      <i class="fa-solid fa-eye-slash" inert></i> {{localize "BB5E.Panel.HideAll"}}
+    </button>
+  </div>
   {{else}}
   <p class="bb5e-panel__empty">{{localize "BB5E.Panel.Empty"}}</p>
   {{/if}}
   {{else}}
   <p class="bb5e-panel__empty">{{localize "BB5E.Panel.NoScene"}}</p>
   {{/if}}
-  <div class="bb5e-panel__actions">
-    <button type="button" data-action="hideAll" {{#unless anyShown}}disabled{{/unless}}>
-      <i class="fa-solid fa-eye-slash" inert></i> {{localize "BB5E.Panel.HideAll"}}
-    </button>
-    <button type="button" data-action="openLayout">
-      <i class="fa-solid fa-up-down-left-right" inert></i> {{localize "BB5E.Layout.Open"}}
-    </button>
-  </div>
 </section>

@@ -18,15 +18,6 @@ export function registerSettings(
     default: {},
     onChange,
   });
-  // Stages 1–2 only: now a field of the layout blocks; it still seeds the boss stack until the first layout save.
-  env.game.settings.register(MODULE_ID, "playersMayCollapse", {
-    scope: "world",
-    config: false,
-    type: Boolean,
-    default: true,
-    onChange,
-  });
-  // Legacy world layout remains registered for read-only initial defaults.
   env.game.settings.register(MODULE_ID, "clientLayout", {
     scope: "client",
     config: false,

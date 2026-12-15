@@ -1,5 +1,5 @@
 /** Fill types with a moving material of their own (the stand cycles through them). */
-export const LIVE_FILLS = ["liquid", "energy", "flame", "ice", "void"] as const;
+export const LIVE_FILLS = ["liquid", "energy", "flame", "ice", "void", "aurora", "solar"] as const;
 export type LiveFill = (typeof LIVE_FILLS)[number];
 
 /** Palette slots in the shaders. */

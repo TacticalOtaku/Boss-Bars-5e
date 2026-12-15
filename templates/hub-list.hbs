@@ -20,10 +20,10 @@
   {{#if profiles.newer.length}}
   <p class="bb5e-sec"><span class="bb5e-lbl">{{localize "BB5E.Hub.Newer"}}</span></p>
   <ul class="bb5e-roster">
-    {{#each profiles.newer}}<li class="bb5e-roster__newer">{{name}}</li>{{/each}}
+    {{#each profiles.newer}}<li data-search="{{name}}" class="bb5e-roster__newer">{{name}}</li>{{/each}}
   </ul>
   {{/if}}
-  {{#if profiles.empty}}<p class="bb5e-panel__empty">{{localize "BB5E.Hub.NoProfiles"}}</p>{{/if}}
+  {{#if profiles.empty}}<p class="bb5e-panel__empty">{{localize "BB5E.Hub.NoProfiles"}}</p>{{else}}<p class="hint" data-no-results hidden>{{localize "BB5E.Library.Nothing"}}</p>{{/if}}
   <p class="bb5e-hub__drop">{{localize "BB5E.Hub.DropHint"}}</p>
   {{/if}}
 </aside>

@@ -166,14 +166,19 @@ export function enterFrames(style: LookStyle, reduced: boolean): Keyframe[] {
   switch (style.motion.enter) {
     case "expand":
       return [
-        { opacity: 0, transform: "scaleX(0.2)" },
+        { opacity: 0, transform: "scale(0.76, 0.9)" },
+        { opacity: 1, transform: "scale(1.015, 1.02)", offset: 0.72 },
         { opacity: 1, transform: "scaleX(1)" },
       ];
     case "fade":
     case "type":
       return [{ opacity: 0 }, { opacity: 1 }];
     default:
-      return [{ opacity: 0, transform: "translateY(-0.5em)" }, { opacity: 1 }];
+      return [
+        { opacity: 0, transform: "translateY(-0.8em)" },
+        { opacity: 1, transform: "translateY(0.05em)", offset: 0.76 },
+        { opacity: 1, transform: "translateY(0)" },
+      ];
   }
 }
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0
+
+I updated Boss Bars 5e for **Foundry VTT 14.371** and **dnd5e 6.1.2**. These are the new minimum versions. Foundry support stays on v14.
+
+- I redesigned the GM hub and profile editor around the light and dark themes from BestiaryJournal. You can search the scene, filter active bars, check HP and open a profile directly. HP updates preserve unsent lines, and hiding all bars now asks for confirmation.
+- I added a turn marker to boss bars and elite cards. Players see it only for visible combatants on their scene.
+- I refreshed all 17 built-in looks and kept their IDs. **Northern lights**, **Eclipse** and **Archive** bring the collection to 20. The gallery lets you compare looks and preview HP changes and effects. The new materials are Aurora and Solar, and the new fonts are Onest and JetBrains Mono.
+- I updated critical hit and miss quotes to use dnd5e's `system.targets`, including token-specific targets and total cover.
+- I reduced rendering work by skipping offscreen WebGL draws, reusing buffers and stopping continuous rendering in reduced motion mode. Moving a token alone no longer refreshes the HUD.
+
+**Upgrade note** — I removed the dnd5e 5 attack reader and the obsolete `playersMayCollapse` fallback. Existing layouts still apply. If you disabled collapsing only through that setting, turn it off again in your local HUD layout.
+
 ## 1.6.1
 
 - **Fixed:** Moving the portrait position sliders near the edges (`0%` or `100%`) at any zoom pushed the media edge inside `.bb5e-face` and exposed empty frame background across up to half (or more at `100%` zoom) of the frame. `setPortrait` now aligns `transform-origin` with `object-position` and clears `translate` so positioning pans smoothly edge-to-edge without empty gaps on both square and non-square portraits/videos.

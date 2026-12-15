@@ -16,16 +16,17 @@ describe("attackTarget", () => {
   });
 });
 
-describe("dnd5eAttack (5.3.3 attack roll message)", () => {
+describe("dnd5eAttack (6.1.2 attack roll message)", () => {
   const message = (roll: object, targets: object[]) => ({
-    flags: { dnd5e: { roll: { type: "attack" }, targets } },
+    type: "attack",
+    system: { targets },
     rolls: [roll],
   });
 
   it("reads crit, miss under the AC, fumble and hit per target", () => {
     const targets = [
-      { uuid: `Actor.${ACTOR}`, ac: 15 },
-      { uuid: tokenUuid, ac: 12 },
+      { actor: `Actor.${ACTOR}`, ac: 15 },
+      { actor: `Actor.${ACTOR}`, token: tokenUuid, ac: 12 },
     ];
     expect(dnd5eAttack(message({ total: 13, isCritical: false, isFumble: false }, targets))).toEqual([
       { target: { actorId: ACTOR }, outcome: "miss" },
@@ -37,10 +38,17 @@ describe("dnd5eAttack (5.3.3 attack roll message)", () => {
     expect(dnd5eAttack(message({ total: 30, isFumble: true }, targets.slice(1)))[0]?.outcome).toBe("miss");
   });
 
-  it("counts total cover without a fumble as no miss, and ignores other rolls", () => {
-    expect(dnd5eAttack(message({ total: 1 }, [{ uuid: tokenUuid, ac: null }]))[0]?.outcome).toBe("hit");
-    expect(dnd5eAttack({ flags: { dnd5e: { roll: { type: "damage" } } }, rolls: [{}] })).toEqual([]);
-    expect(dnd5eAttack({ flags: {} })).toEqual([]);
+  it("matches the system for total cover and ignores non-attacks and broken token references", () => {
+    expect(
+      dnd5eAttack(message({ total: 30, isCritical: true }, [{ token: tokenUuid, ac: null }]))[0]?.outcome,
+    ).toBe("miss");
+    expect(dnd5eAttack({ ...message({ total: 1 }, [{ token: tokenUuid, ac: 15 }]), type: "damage" })).toEqual(
+      [],
+    );
+    expect(
+      dnd5eAttack(message({ total: 1 }, [{ token: "invalid", actor: `Actor.${ACTOR}`, ac: 15 }])),
+    ).toEqual([]);
+    expect(dnd5eAttack({ type: "attack" })).toEqual([]);
   });
 });
 

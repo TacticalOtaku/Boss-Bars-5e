@@ -1,6 +1,13 @@
 import { approach, palette, shaderTime } from "../../core/look/live";
 import type { BarMaterial } from "../../core/look/material";
-import { VFX_SLOTS, vfxAt, vfxFrameInterval, type VfxEvent, type VfxKind } from "../../core/look/vfx";
+import {
+  VFX_SLOTS,
+  vfxAt,
+  vfxDuration,
+  vfxFrameInterval,
+  type VfxEvent,
+  type VfxKind,
+} from "../../core/look/vfx";
 import { logger } from "../../logger";
 import { reducedMotion } from "../dom";
 import { BAR_VERTEX, barFragment, variantKey, type BarVariant } from "./bar-shader";
@@ -43,6 +50,8 @@ interface Target {
   panel: { w: number; h: number };
   /** The card's border widths: the canvas is placed from its padding edge, the plate covers the border box. */
   border: { x: number; y: number };
+  visible: boolean;
+  rank: Float32Array;
   lastDraw: number;
   context: CanvasRenderingContext2D | null;
   material: BarMaterial | null;
@@ -65,13 +74,10 @@ interface Target {
   pad: { x: number; y: number };
   dirty: boolean;
   live: boolean;
-  /** The canvas has been in the document: once it leaves, the target is forgotten, drawn or not. */
-  connected: boolean;
   onLive(live: boolean): void;
 }
 
 const KIND: Record<VfxKind, number> = { damage: 0, heal: 1, phase: 2, defeat: 3, appear: 4 };
-/** The trail waits, then follows slower than the fill (the look's defaults). */
 /** A phase's palette blend (motion.phasePalette). */
 const PALETTE_MS = 800;
 const DEFEAT_MS = 2000;
@@ -122,7 +128,6 @@ interface Program {
   uniforms: Uniforms;
 }
 
-/** Room around the meter for light, flames and shards: more above (flames, embers) than at the sides. */
 /** An element's offset box inside an ancestor, summed along offset parents (transforms do not count). */
 function offsetBox(element: HTMLElement, ancestor: HTMLElement | null) {
   let x = 0;
@@ -157,11 +162,12 @@ function sizeOf(target: Target, scale: number): Size {
   const { card, panel, box, pad } = target;
   const cssW = card ? panel.w + pad.x * 2 : box.w + pad.x * 2;
   const cssH = card ? panel.h + pad.y * 2 : box.h + pad.y * 2;
+  scale = Math.min(scale, MAX_PX / cssW, MAX_PX / cssH);
   return {
     scale,
     cssH,
-    width: Math.min(MAX_PX, Math.round(cssW * scale)),
-    height: Math.min(MAX_PX, Math.round(cssH * scale)),
+    width: Math.round(cssW * scale),
+    height: Math.round(cssH * scale),
   };
 }
 
@@ -186,6 +192,19 @@ class VfxRenderer {
   readonly #reduced: () => boolean;
   #lost = false;
   #frame = 0;
+  // Reuse uniform storage. WebGL copies the data on upload.
+  readonly #ticks = new Float32Array(8);
+  readonly #fxA = new Float32Array(VFX_SLOTS * 4);
+  readonly #fxB = new Float32Array(VFX_SLOTS * 4);
+  readonly #visibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const target = this.#byElement.get(entry.target);
+      if (!target) continue;
+      target.visible = entry.isIntersecting;
+      target.dirty = true;
+    }
+    this.#wake();
+  });
   readonly #sizes = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const target = this.#byElement.get(entry.target);
@@ -244,10 +263,15 @@ class VfxRenderer {
       this.#programs.clear();
       for (const target of this.#targets) this.#setLive(target, false);
     });
-    this.#canvas.addEventListener("webglcontextrestored", () => {
-      this.#lost = false;
+    const redraw = () => {
       for (const target of this.#targets) target.dirty = true;
       this.#wake();
+    };
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", redraw);
+    this.#canvas.addEventListener("webglcontextrestored", () => {
+      this.#lost = false;
+      this.#parallel = gl.getExtension("KHR_parallel_shader_compile");
+      redraw();
     });
   }
 
@@ -280,6 +304,8 @@ class VfxRenderer {
       textBox: { x: 0, y: 0, w: 0, h: 0 },
       panel: { w: 0, h: 0 },
       border: { x: 0, y: 0 },
+      visible: false,
+      rank: palette(["#c9a45c"]).rgb.subarray(0, 3),
       lastDraw: 0,
       context: canvas.getContext("2d"),
       material: null,
@@ -298,10 +324,10 @@ class VfxRenderer {
       pad: { x: 0, y: 0 },
       dirty: true,
       live: false,
-      connected: canvas.isConnected,
       onLive,
     };
     this.#targets.add(target);
+    this.#visibility.observe(card ?? meter);
     for (const element of [meter, card, target.icon, ...target.text]) {
       if (!element) continue;
       this.#byElement.set(element, target);
@@ -320,6 +346,22 @@ class VfxRenderer {
         this.#wake();
       },
       setState: (state) => {
+        const previous = target.state;
+        if (
+          target.drawn >= 0 &&
+          state.fill === previous.fill &&
+          state.shield === previous.shield &&
+          state.low === previous.low &&
+          state.defeated === previous.defeated &&
+          state.accent === previous.accent &&
+          state.iconFrame === previous.iconFrame &&
+          state.accentTop === previous.accentTop &&
+          state.ticks.length === previous.ticks.length &&
+          state.ticks.every((value, i) => value === previous.ticks[i])
+        )
+          return;
+        if (state.accent !== previous.accent)
+          target.rank = palette([state.accent ?? "#c9a45c"]).rgb.subarray(0, 3);
         const now = performance.now();
         if (target.drawn < 0) {
           target.drawn = state.fill;
@@ -346,6 +388,7 @@ class VfxRenderer {
           target.drawn = 0;
           target.trail = 0;
         }
+        if (target.events.length === VFX_SLOTS) target.events.shift();
         target.events.push({ ...event, at: performance.now() });
         target.seeds++;
         this.#wake();
@@ -356,6 +399,7 @@ class VfxRenderer {
 
   #forget(target: Target) {
     this.#targets.delete(target);
+    this.#visibility.unobserve(target.card ?? target.meter);
     for (const element of [target.meter, target.card, target.icon, ...target.text]) {
       if (!element) continue;
       this.#byElement.delete(element);
@@ -379,28 +423,33 @@ class VfxRenderer {
     const reduced = this.#reduced();
     const shown: Target[] = [];
     for (const target of this.#targets) {
-      // A bar removed before its first frame (a program still compiling, a lost context) is forgotten too.
+      // The keyed list inserts new nodes synchronously. A missing canvas at frame time has been removed.
       if (!target.canvas.isConnected) {
-        if (target.connected) this.#forget(target);
+        this.#forget(target);
         continue;
       }
-      target.connected = true;
       const sized = target.card ? target.panel.w > 0 : target.box.w > 0 && target.box.h > 0;
-      if (sized && target.material) shown.push(target);
+      if (sized && target.visible && target.material) shown.push(target);
     }
     if (!shown.length) return;
     // Each bar keeps its own pace: busy ones at 60 fps, idle boss bars at 30, idle cards at 15 (decision 4).
     const due: [Target, number][] = [];
     for (const target of shown) {
+      for (let i = target.events.length - 1; i >= 0; i--) {
+        const event = target.events[i];
+        if (event && now - event.at >= vfxDuration(event)) target.events.splice(i, 1);
+      }
       const busy =
         target.drawn !== target.state.fill ||
         target.trail !== target.state.fill ||
-        vfxAt(target.events, now, { reduced }).length > 0 ||
-        now - target.paletteAt < PALETTE_MS ||
+        target.events.length > 0 ||
+        (target.paletteFrom !== null && now - target.paletteAt < PALETTE_MS) ||
         (target.defeatedAt !== null && now - target.defeatedAt < DEFEAT_MS);
       const interval = vfxFrameInterval({ busy, bosses: !target.card, reduced });
       if (interval === null) {
         if (!target.dirty) continue;
+        target.events.length = 0;
+        target.paletteFrom = null;
         target.drawn = target.state.fill;
         target.trail = target.state.fill;
         due.push([target, 0]);
@@ -417,11 +466,10 @@ class VfxRenderer {
           (target.drawn - target.trail) * Math.min(1, dt / (target.material?.trailSpeed ?? 600));
         target.trail = Math.abs(next - target.drawn) < 0.001 ? target.drawn : next;
       }
-      target.events = target.events.filter((event) => now - event.at < 3000);
       due.push([target, shaderTime(now)]);
     }
     this.#waiting = false;
-    this.#drawAll(due, now, reduced);
+    if (due.length) this.#drawAll(due, now, reduced);
     if (!reduced || this.#waiting) this.#wake();
   }
 
@@ -430,7 +478,7 @@ class VfxRenderer {
    * made the browser snapshot the GL buffer once per bar (drawImage was a third of the frame with 12 cards).
    */
   #drawAll(due: [Target, number][], now: number, reduced: boolean) {
-    const scale = devicePixelRatio || 1;
+    const scale = Math.min(2, devicePixelRatio || 1);
     let batch: { target: Target; time: number; size: Size }[] = [];
     let used = 0;
     const flush = () => {
@@ -481,6 +529,7 @@ class VfxRenderer {
       return undefined;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       logger.warn("Bar program failed", key, gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
       this.#programs.set(key, null);
       return null;
     }
@@ -505,10 +554,14 @@ class VfxRenderer {
     if (this.#vertex === undefined) this.#vertex = shader(gl.VERTEX_SHADER, BAR_VERTEX);
     const fragment = shader(gl.FRAGMENT_SHADER, barFragment(variant));
     const program = this.#vertex && fragment ? gl.createProgram() : null;
-    if (!program || !this.#vertex || !fragment) return null;
+    if (!program || !this.#vertex || !fragment) {
+      gl.deleteShader(fragment);
+      return null;
+    }
     gl.attachShader(program, this.#vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
+    gl.deleteShader(fragment);
     return program;
   }
 
@@ -567,7 +620,7 @@ class VfxRenderer {
       (pad.x + panel.w) * scale,
       glY(pad.y, panel.h) + panel.h * scale,
     );
-    gl.uniform3fv(u.u_rank, palette([state.accent ?? "#c9a45c"]).rgb.slice(0, 3));
+    if (card) gl.uniform3fv(u.u_rank, target.rank);
     const ib = target.iconBox;
     if (card && state.iconFrame && ib.w > 0) {
       const ix = pad.x + target.border.x + ib.x;
@@ -580,20 +633,25 @@ class VfxRenderer {
       const ty = pad.y + tb.y - box.y;
       gl.uniform4f(u.u_text, tx * scale, glY(ty, tb.h), (tx + tb.w) * scale, glY(ty, tb.h) + tb.h * scale);
     } else gl.uniform4f(u.u_text, 0, 0, 0, 0);
-    gl.uniform4fv(u.u_iconColor, [...material.portraitColor, material.portraitFrame]);
-    gl.uniform4fv(u.u_iconGlow, [...material.portraitGlowColor, material.portraitGlow]);
+    if (card && state.iconFrame) {
+      const c = material.portraitColor,
+        g = material.portraitGlowColor;
+      gl.uniform4f(u.u_iconColor, c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, material.portraitFrame);
+      gl.uniform4f(u.u_iconGlow, g[0] ?? 0, g[1] ?? 0, g[2] ?? 0, material.portraitGlow);
+    }
     gl.uniform1f(u.u_time, time);
     gl.uniform1f(u.u_fill, target.drawn);
     gl.uniform1f(u.u_trail, target.trail);
     gl.uniform1f(u.u_shield, state.shield);
     const defeat = target.defeatedAt === null ? 0 : Math.min(1, (now - target.defeatedAt) / DEFEAT_MS);
-    gl.uniform1f(u.u_defeat, state.defeated ? Math.max(defeat, this.#reduced() ? 1 : 0) : 0);
+    gl.uniform1f(u.u_defeat, state.defeated ? Math.max(defeat, reduced ? 1 : 0) : 0);
     gl.uniform1f(u.u_low, state.low ? material.lowMode : 0);
-    const ticks = new Float32Array(8);
-    state.ticks.slice(0, 8).forEach((at, index) => (ticks[index] = at));
-    gl.uniform1fv(u.u_ticks, ticks);
+    if (state.ticks.length) {
+      for (let i = 0; i < Math.min(8, state.ticks.length); i++) this.#ticks[i] = state.ticks[i] ?? 0;
+      gl.uniform1fv(u.u_ticks, this.#ticks);
+    }
     gl.uniform1i(u.u_tickCount, Math.min(8, state.ticks.length));
-    const blend = Math.min(1, (now - target.paletteAt) / PALETTE_MS);
+    const blend = Math.max(0, Math.min(1, (now - target.paletteAt) / PALETTE_MS));
     const from = target.paletteFrom;
     gl.uniform3fv(
       u.u_colors,
@@ -624,15 +682,17 @@ class VfxRenderer {
     }
     gl.uniform1f(u.u_edgeGlow, material.edgeGlow);
     gl.uniform1f(u.u_shine, material.shine);
-    const running = reduced ? [] : vfxAt(target.events, now, { reduced: false });
-    const fxA = new Float32Array(VFX_SLOTS * 4);
-    const fxB = new Float32Array(VFX_SLOTS * 4);
+    const running = target.events.length ? vfxAt(target.events, now, { reduced }) : [];
+    const fxA = this.#fxA;
+    const fxB = this.#fxB;
     running.forEach((fx, index) => {
       fxA.set([KIND[fx.kind], fx.t, fx.strength, fx.x], index * 4);
       fxB.set([fx.big ? 1 : 0, fx.motion ? 1 : 0, fx.share, (index + target.seeds) * 17.31], index * 4);
     });
-    gl.uniform4fv(u.u_fxA, fxA);
-    gl.uniform4fv(u.u_fxB, fxB);
+    if (running.length) {
+      gl.uniform4fv(u.u_fxA, fxA);
+      gl.uniform4fv(u.u_fxB, fxB);
+    }
     gl.uniform1i(u.u_fxCount, running.length);
     // No blending: the triangle writes every pixel of the strip, so nothing needs clearing.
     gl.drawArrays(gl.TRIANGLES, 0, 3);

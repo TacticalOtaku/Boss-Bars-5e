@@ -14,14 +14,14 @@ body:
     id: foundry_version
     attributes:
       label: Foundry VTT version
-      placeholder: "e.g. 14.367"
+      placeholder: "e.g. 14.371"
     validations:
       required: true
   - type: input
     id: system_version
     attributes:
       label: D&D 5e system version
-      placeholder: "e.g. 5.3.3"
+      placeholder: "e.g. 6.1.2"
     validations:
       required: true
   - type: dropdown

@@ -12,6 +12,8 @@ const STATIC_ENTRIES = [
   "fonts",
   "LICENSE",
   "README.md",
+  "README.ru.md",
+  "API.md",
   "CHANGELOG.md",
 ];
 

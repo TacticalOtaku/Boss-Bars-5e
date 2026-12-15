@@ -5,7 +5,7 @@ import type { Block } from "../core/layout";
 import type { VfxEvent } from "../core/look/vfx";
 import { QUOTE_LIMITS } from "../core/quotes";
 import type { BossBarView } from "../core/view";
-import { formatNumbers, part, positionBlock, setPortrait } from "./dom";
+import { formatNumbers, markTurn, part, positionBlock, setPortrait } from "./dom";
 import { enterFrames, leaveDuration, leaveFrames, playPhaseChange, showQuote, typeName } from "./effects";
 import { createStatusRow, renderMiniBars, renderStatuses } from "./extras";
 import { createKeyedList, type KeyedItem } from "./keyed-list";
@@ -206,6 +206,7 @@ export function createBossStack(overlay: HTMLElement, options: StackOptions) {
     const palette =
       phaseChanged && look.motion.phasePalette ? getComputedStyle(surface.fill).background : null;
     applyLook(el, look);
+    markTurn(el, view.turnLabel);
     // Shown again while leaving: the defeat banner of the cancelled exit goes. The banner of `playEffect` runs its
     // own fade and stays through updates.
     if (!bar.banner.getAnimations?.().length) bar.banner.hidden = true;

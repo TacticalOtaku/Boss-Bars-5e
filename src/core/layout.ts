@@ -80,17 +80,8 @@ function readBlock<K extends BlockKey>(raw: unknown, key: K): Layout[K] {
   return { ...block, max } as Layout[K];
 }
 
-/**
- * The world layout. Nothing saved yet means the defaults, with the stage 1–2 "players may collapse" setting
- * carried over to the boss stack.
- */
-export function readLayout(raw: unknown, legacyCollapse: boolean): ReadResult<Layout> {
-  if (!isRecord(raw) || raw.dataVersion === undefined) {
-    return {
-      status: "ok",
-      value: { ...DEFAULT_LAYOUT, bosses: { ...DEFAULT_LAYOUT.bosses, collapse: legacyCollapse } },
-    };
-  }
+export function readLayout(raw: unknown): ReadResult<Layout> {
+  if (!isRecord(raw) || raw.dataVersion === undefined) return { status: "ok", value: DEFAULT_LAYOUT };
   const migrated = migrate(raw, LAYOUT_VERSION, {});
   if (migrated.status !== "ok") return migrated;
   return {

@@ -314,6 +314,7 @@ class ProfileEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       ...(await super._prepareContext(options)),
       values,
+      actorName: this.actor.name,
       isElite: values.kind === "elite",
       byActor: values.displayMode === "actor",
       focus: (values.portraitFocus as ProfileInput["portraitFocus"]) ?? CENTRED_FOCUS,
@@ -357,11 +358,17 @@ class ProfileEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const sources = lookSources();
     const current = this.#session.look ?? CLASSIC.id;
     const resolved = this.#session.baseLook(sources);
+    const palettes = new Map(
+      sources.presets.flatMap((p) =>
+        p.category === "fill" && "colors" in p.params ? [[p.id, p.params.colors] as const] : [],
+      ),
+    );
     return {
       steps: previewSteps(),
       looks: sources.looks.map((look) => ({
         id: look.id,
         name: displayName(look),
+        colors: palettes.get(look.presets.fill ?? "") ?? [],
         builtIn: BUILTIN_IDS.has(look.id),
         selected: look.id === current,
       })),
@@ -636,6 +643,9 @@ class ProfileEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Shows the fields of the chosen kind only. */
   #syncKind() {
     const kind = this.#kind();
+    for (const tab of this.element.querySelectorAll<HTMLElement>(".tabs [data-tab]")) {
+      if (["phases", "quotes", "music"].includes(tab.dataset.tab ?? "")) tab.hidden = kind === "elite";
+    }
     for (const group of this.element.querySelectorAll<HTMLElement>("[data-kind-group]")) {
       group.hidden = group.dataset.kindGroup !== kind;
     }

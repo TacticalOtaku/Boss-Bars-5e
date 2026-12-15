@@ -417,3 +417,119 @@ describe("Hub, DirtyGuard, LibraryApp, and LayoutPanel", () => {
     expect(createdInput).not.toBeNull();
   });
 });
+
+describe("encounter and gallery workflows", () => {
+  it("filters the roster by actor and player names without replacing the search field", async () => {
+    const actor = game.actors.get("Actor00000000001")!;
+    actor.flags[MODULE_ID]!.profile = { ...defaultProfile("boss"), playerName: "Ash Wyrm" };
+    openHub({ hud: { refresh: vi.fn(), subscribe: () => () => undefined }, openLayout: vi.fn() }, "profiles");
+    await vi.waitFor(() => expect(instances.get("bb5e-hub")?.rendered).toBe(true));
+    const hub = instances.get("bb5e-hub")!;
+    const input = hub.element.querySelector<HTMLInputElement>('[name="hubSearch"]')!;
+    const row = hub.element.querySelector<HTMLElement>("[data-search]")!;
+    for (const query of ["missing", " STRAHD ", "wyrM", " "]) {
+      input.value = query;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      expect(row.hidden).toBe(query === "missing");
+      expect(input.isConnected).toBe(true);
+    }
+  });
+
+  it("filters grouped rows in place and retains unsent speech and the query after a refresh", async () => {
+    const actor = game.actors.get("Actor00000000001")!;
+    actor.flags[MODULE_ID]!.profile = { ...defaultProfile("boss"), displayMode: "actor", playerName: "Wyrm" };
+    actor.system = { attributes: { hp: { value: 40, effectiveMax: 100, temp: 6 } } };
+    const scene = canvas!.scene!;
+    for (const id of ["a", "b"])
+      scene.tokens.set(id, {
+        id,
+        actorId: actor.id,
+        actorLink: true,
+        baseActor: actor,
+        actor,
+        hidden: false,
+        name: "Count",
+      } as TokenDocument);
+    scene.flags[MODULE_ID]!.instances = {
+      dataVersion: 3,
+      items: [{ id: "boss", actorId: actor.id, kind: "boss", order: 1 }],
+    };
+    const subscribe = vi.fn(() => () => undefined);
+    openHub({ hud: { refresh: vi.fn(), subscribe }, openLayout: vi.fn() }, "scene");
+    await vi.waitFor(() => expect(instances.has("bb5e-active-bosses")).toBe(true));
+    const app = instances.get("bb5e-active-bosses")!;
+    expect(app.element.querySelectorAll(".bb5e-panel__row")).toHaveLength(1);
+    expect(app.element.querySelector(".bb5e-panel__health")?.textContent?.trim()).toBe("40 / 100 +6");
+    const input = app.element.querySelector<HTMLInputElement>('[name="sceneSearch"]')!;
+    const speech = app.element.querySelector<HTMLInputElement>("[data-say-text]")!;
+    speech.value = "Still here";
+    input.value = "missing";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(app.element.querySelector<HTMLElement>("[data-no-results]")?.hidden).toBe(false);
+    input.value = "wyrM";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(app.element.querySelector<HTMLElement>("[data-no-results]")?.hidden).toBe(true);
+    expect(speech.isConnected).toBe(true);
+    const render = vi.spyOn(app, "render");
+    const notify = () => {
+      for (const [listener] of subscribe.mock.calls as unknown as [() => void][]) listener();
+    };
+    notify();
+    expect(render).not.toHaveBeenCalled();
+    actor.system = { attributes: { hp: { value: 31, effectiveMax: 100 } } };
+    notify();
+    await vi.waitFor(() =>
+      expect(app.element.querySelector(".bb5e-panel__health")?.textContent?.trim()).toBe("31 / 100"),
+    );
+    expect(app.element.querySelector<HTMLInputElement>("[data-say-text]")?.value).toBe("Still here");
+    expect(app.element.querySelector<HTMLInputElement>('[name="sceneSearch"]')?.value).toBe("wyrM");
+    const hide = app.element.querySelector<HTMLElement>('[data-action="hideAll"]')!;
+    await (app.constructor as typeof ApplicationStub).DEFAULT_OPTIONS.actions!.hideAll!.call(
+      app,
+      new Event("click"),
+      hide,
+    );
+    expect(confirmMock).toHaveBeenCalledOnce();
+    expect(settingsSet).not.toHaveBeenCalled();
+  });
+
+  it("compares card layouts using elite cards in the gallery", async () => {
+    const slot = document.createElement("div");
+    document.body.append(slot);
+    const app = hostLibrary(slot) as unknown as ApplicationStub;
+    await app.render();
+    const actions = (app.constructor as typeof ApplicationStub).DEFAULT_OPTIONS.actions!;
+    const category = app.element.querySelector<HTMLElement>('[data-section="layoutCard"]')!;
+    await actions.section!.call(app, new Event("click"), category);
+    await actions.sheet!.call(app, new Event("click"), app.element);
+    expect(app.element.querySelectorAll("figure .bb5e-elite")).toHaveLength(4);
+    expect(app.element.querySelector("figure .bb5e-boss")).toBeNull();
+  });
+
+  it("opens a gallery tile, scrubs preview HP and leaves the world unchanged", async () => {
+    const slot = document.createElement("div");
+    document.body.append(slot);
+    const app = hostLibrary(slot) as unknown as ApplicationStub;
+    await app.render();
+    const actions = (app.constructor as typeof ApplicationStub).DEFAULT_OPTIONS.actions!;
+    await actions.sheet!.call(app, new Event("click"), app.element);
+    const tile = app.element.querySelector<HTMLElement>('figcaption [data-id="bb5e-aurora"]')!;
+    expect(tile).toBeTruthy();
+    const search = app.element.querySelector<HTMLInputElement>('[name="search"]')!;
+    search.value = "aurora";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(app.element.querySelectorAll("figure:not([hidden])")).toHaveLength(1);
+    expect(tile.isConnected).toBe(true);
+    expect(app.element.querySelector('[data-action="sheet"]')?.getAttribute("aria-pressed")).toBe("true");
+    await actions.select!.call(app, new Event("click"), tile);
+    expect(app.element.querySelector(".bb5e-library__title")?.textContent).toBe("BB5E.Look.Theme.Aurora");
+    const slider = app.element.querySelector<HTMLInputElement>('[name="previewHp"]')!;
+    slider.value = "18";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(app.element.querySelector(".bb5e-boss__meter")?.getAttribute("aria-valuenow")).toBe("18");
+    expect(app.element.querySelector(".bb5e-elite__meter")?.getAttribute("aria-valuenow")).toBe("18");
+    expect(app.element.querySelector<HTMLElement>(".bb5e-footer__dirty")?.hidden).toBe(true);
+    expect(settingsSet).not.toHaveBeenCalled();
+  });
+});

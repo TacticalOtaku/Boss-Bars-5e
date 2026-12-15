@@ -61,7 +61,6 @@ export interface MeterSurface {
   readonly flash: HTMLElement;
   readonly crack: HTMLElement;
   readonly shown: number | null;
-  readonly isVfxLive: boolean;
   update(input: MeterUpdateInput): number;
   emit(event: Omit<VfxEvent, "at">): void;
   playQuarter(effect: "damage" | "heal", look: LookStyle): void;
@@ -69,7 +68,7 @@ export interface MeterSurface {
 
 /**
  * Shared meter DOM, fill/trail transitions, HP hit effects and WebGL2 canvas lifecycle for boss bars and elite cards.
- * Keeps an explicit `isVfxLive` flag synced with `onLive` so 2D fallback sparks keep firing during async shader
+ * Keeps an explicit live flag synced with `onLive` so 2D fallback sparks keep firing during async shader
  * compilation or after WebGL2 context loss instead of checking handle presence alone.
  */
 export function createMeterSurface(options: MeterSurfaceOptions): MeterSurface {
@@ -146,7 +145,12 @@ export function createMeterSurface(options: MeterSurfaceOptions): MeterSurface {
   }
 
   function syncVfx(input: MeterUpdateInput, shown: number, low: boolean) {
-    const wanted = options.vfxWanted ? options.vfxWanted(input.look) : true;
+    // A user image or HP-based colour is painted by CSS. A shader would cover it with a static palette.
+    const wanted =
+      !input.look.fill.byHp &&
+      input.look.attrs.frame !== "image" &&
+      input.look.attrs.fill !== "texture" &&
+      (options.vfxWanted?.(input.look) ?? true);
     if (!wanted) {
       if (!vfx) return;
       vfx.handle.detach();
@@ -195,9 +199,6 @@ export function createMeterSurface(options: MeterSurfaceOptions): MeterSurface {
     crack,
     get shown() {
       return shownValue;
-    },
-    get isVfxLive() {
-      return vfxLive;
     },
     update(input: MeterUpdateInput) {
       const visible = input.visible ?? true;

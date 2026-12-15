@@ -1,5 +1,6 @@
 <section class="tab {{tabs.main.cssClass}}" data-tab="main" data-group="sheet">
   <div class="bb5e-card">
+    <h3 class="bb5e-sec">{{actorName}}{{#unless hasProfile}} <span class="bb5e-pill">{{localize "BB5E.Profile.New"}}</span>{{/unless}}</h3>
     <fieldset class="bb5e-kind">
       <legend>{{localize "BB5E.Profile.Kind.Label"}}</legend>
       <div class="bb5e-segs">
@@ -23,6 +24,8 @@
       <p class="hint">{{localize "BB5E.Profile.Portrait.Hint"}}</p>
       <p class="bb5e-field-error" data-error-for="portrait" role="alert" hidden></p>
     </div>
+    <details class="bb5e-crop">
+      <summary>{{localize "BB5E.Panel.Crop"}}</summary>
     <div class="form-group">
       <label for="{{partId}}-focusX">{{localize "BB5E.Profile.Focus.X"}}</label>
       <div class="form-fields">
@@ -43,6 +46,7 @@
       </div>
       <p class="hint">{{localize "BB5E.Profile.Focus.Hint"}}</p>
     </div>
+    </details>
     <div class="form-group">
       <label for="{{partId}}-displayMode">{{localize "BB5E.Profile.DisplayMode.Label"}}</label>
       <div class="form-fields">

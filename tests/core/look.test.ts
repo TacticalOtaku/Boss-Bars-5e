@@ -50,13 +50,13 @@ describe("readParams", () => {
 });
 
 describe("built-in catalog", () => {
-  it("has 17 looks, their own font, frame, fill, portrait and mini-bars, 7 archetypes each for motion, HP effects and statuses, 9 bar and 4 card layouts", () => {
-    expect(BUILTIN_LOOKS).toHaveLength(17);
+  it("has 20 looks, their own font, frame, fill, portrait and mini-bars, 7 archetypes each for motion, HP effects and statuses, 9 bar and 4 card layouts", () => {
+    expect(BUILTIN_LOOKS).toHaveLength(20);
     expect(BUILTIN_LOOKS.slice(0, 1).map((look) => look.id)).toEqual(["classic"]);
     expect(BUILTIN_LOOKS.map((look) => look.id)).toEqual(expect.arrayContaining(["frost", "neon"]));
     const count = (category: string) => BUILTIN_PRESETS.filter((each) => each.category === category).length;
     for (const category of ["font", "frame", "fill", "portrait", "miniBars"])
-      expect([category, count(category)]).toEqual([category, 17]);
+      expect([category, count(category)]).toEqual([category, BUILTIN_LOOKS.length]);
     for (const category of ["motion", "hpEffect", "statuses"])
       expect([category, count(category)]).toEqual([category, 7]);
     expect([count("layoutBar"), count("layoutCard")]).toEqual([9, 4]);

@@ -6,8 +6,12 @@ All fonts are licensed under the SIL Open Font License 1.1 (https://openfontlice
 The files are unmodified. Each font's copyright notice and the full license text are in its `OFL-*.txt`, taken from
 https://github.com/google/fonts.
 
+The Onest and JetBrains Mono subsets and licenses come from [BestiaryJournal](https://github.com/TacticalOtaku/BestiaryJournal).
+
 | File stem | Font | License | Source |
 |---|---|---|---|
+| `onest-*` | Onest (variable, 100–900) | `OFL-onest.txt` | https://fonts.google.com/specimen/Onest |
+| `jetbrains-mono-*` | JetBrains Mono (variable, 100–800) | `OFL-jetbrains-mono.txt` | https://fonts.google.com/specimen/JetBrains+Mono |
 | `cormorant-*` | Cormorant (variable, 300–700) | `OFL-cormorant.txt` | https://fonts.google.com/specimen/Cormorant |
 | `yeseva-one-*` | Yeseva One (400) | `OFL-yeseva-one.txt` | https://fonts.google.com/specimen/Yeseva+One |
 | `philosopher-*` | Philosopher (400, 700) | `OFL-philosopher.txt` | https://fonts.google.com/specimen/Philosopher |

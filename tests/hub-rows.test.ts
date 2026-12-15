@@ -31,20 +31,13 @@ describe("profileRows — the hub's list of profiles", () => {
   ];
 
   it("lists boss and elite profiles apart, by name, and leaves out actors without one", () => {
-    const rows = profileRows(actors, "");
+    const rows = profileRows(actors);
     expect(rows.bosses.map((row) => row.id)).toEqual(["a", "b"]);
     expect(rows.elites.map((row) => row.id)).toEqual(["e"]);
     expect(rows.bosses[0]).toMatchObject({ name: "Ash Dragon", img: "a.webp", playerName: "The Ash Wyrm" });
   });
 
   it("lists data from a newer version apart, so it is never edited", () => {
-    expect(profileRows(actors, "").newer.map((row) => row.id)).toEqual(["n"]);
-  });
-
-  it("finds a profile by its actor name or the name players see, ignoring case", () => {
-    expect(profileRows(actors, "ORC").bosses.map((row) => row.id)).toEqual(["b"]);
-    expect(profileRows(actors, "orc").elites.map((row) => row.id)).toEqual(["e"]);
-    expect(profileRows(actors, "wyrm").bosses.map((row) => row.id)).toEqual(["a"]);
-    expect(profileRows(actors, "  ").bosses).toHaveLength(2);
+    expect(profileRows(actors).newer.map((row) => row.id)).toEqual(["n"]);
   });
 });

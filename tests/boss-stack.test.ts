@@ -379,3 +379,13 @@ describe("individually movable runtime bosses", () => {
     expect(stack.targets().map((target) => target.id)).toEqual(["b"]);
   });
 });
+
+it("moves the turn marker without recreating either bar", () => {
+  const stack = make();
+  stack.update([view("a", { turnLabel: "Current turn" }), view("b")], BLOCK, 1);
+  const [a, b] = bars();
+  expect(a?.querySelector(".bb5e-turn")?.getAttribute("aria-label")).toBe("Current turn");
+  stack.update([view("a"), view("b", { turnLabel: "Current turn" })], BLOCK, 1);
+  expect(a?.querySelector(".bb5e-turn")).toBeNull();
+  expect(b?.querySelectorAll(".bb5e-turn")).toHaveLength(1);
+});

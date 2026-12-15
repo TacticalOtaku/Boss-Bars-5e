@@ -19,7 +19,7 @@ export type CarriedSettings = Partial<Record<SettingKey, unknown>>;
 const READERS: Record<SettingKey, (raw: unknown) => ReadResult<unknown>> = {
   ranks: (raw) => readRanks(raw, []),
   library: (raw) => readLibrary(raw),
-  layout: (raw) => readLayout(raw, true),
+  layout: readLayout,
 };
 
 export const settingsFile = (settings: CarriedSettings) => ({

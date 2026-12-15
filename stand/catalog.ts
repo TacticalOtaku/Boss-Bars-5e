@@ -13,7 +13,7 @@ import { FIXTURE_BOSSES, FIXTURE_ELITES, FIXTURE_RANKS } from "./fixtures";
 
 /**
  * The catalog sheet for approval (stage 10, decision 9): every built-in look as a boss bar and an elite card, then
- * every category's 30 presets, each on top of Classic RPG. Nothing here is part of the package.
+ * each category’s presets, each on top of Classic RPG. Nothing here is part of the package.
  */
 const fontUrls = import.meta.glob<string>("../fonts/*.woff2", {
   query: "?url",
@@ -79,8 +79,6 @@ function draw(host: HTMLElement, look: LookStyle, parts: { bar: boolean; card: b
       reducedMotion: () => true,
     });
     stack.update(views.bosses, { ...DEFAULT_LAYOUT.bosses }, scale);
-    // Again once the bar is in the page: a live fill draws its first frame then.
-    stack.update(views.bosses, { ...DEFAULT_LAYOUT.bosses }, scale);
   }
   if (parts.card) {
     const holder = document.createElement("div");
@@ -110,13 +108,13 @@ function section(id: string, title: string, width: string): HTMLElement {
   return grid;
 }
 
-// 1. The 30 looks: bar and card.
+// 1. All looks: bar and card.
 const looks = section("looks", "Облики", "560px");
 BUILTIN_LOOKS.forEach((look, index) => {
   draw(tile(looks, `${index + 1}. ${t(look.name)}`), compileLook(look.id), { bar: true, card: true }, 0.7);
 });
 
-// 2. Each category: its 30 presets over Classic RPG (the card layouts on a card, everything else on a bar).
+// 2. Each category: its presets over Classic RPG (the card layouts on a card, everything else on a bar).
 for (const category of CATEGORIES) {
   const grid = section(category, t(CATEGORY_KEYS[category]), category === "layoutCard" ? "260px" : "420px");
   for (const preset of BUILTIN_PRESETS.filter((each) => each.category === category)) {

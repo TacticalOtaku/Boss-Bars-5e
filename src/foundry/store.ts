@@ -21,7 +21,7 @@ import { collapsedIds, currentRanks } from "./settings";
 const HOOKS = [
   "updateActor",
   "createToken",
-  "updateToken",
+  "renderCombatTracker",
   "deleteToken",
   "createItem",
   "updateItem",
@@ -85,15 +85,13 @@ export interface BossHud {
   subscribe(listener: (snapshot: WorldSnapshot, previous: WorldSnapshot | null) => void): () => void;
 }
 
-/** Temp HP peaks of mini-bars, kept between recomputes (core/minibars). */
-const peaks = new Map<string, number>();
-
 export function startStore(
   render: (views: HudViews, layout: Layout, uiScale: number, snapshot: WorldSnapshot) => void,
   env: FoundryEnv = liveFoundryEnv(),
 ): BossHud {
   const listeners = new Set<(snapshot: WorldSnapshot, previous: WorldSnapshot | null) => void>();
   const warned = new Set<string>();
+  const peaks = new Map<string, number>();
   let pending = false;
   let previous: WorldSnapshot | null = null;
   const refresh = () => {
@@ -101,7 +99,7 @@ export function startStore(
     pending = true;
     queueMicrotask(() => {
       pending = false;
-      const snapshot = collectWorldSnapshot(warned, env);
+      const snapshot = collectWorldSnapshot(warned, peaks, env);
       const prev = previous;
       previous = snapshot;
       render(snapshot.viewedViews, snapshot.layout, snapshot.uiScale, snapshot);
@@ -109,6 +107,12 @@ export function startStore(
     });
   };
   for (const hook of HOOKS) env.Hooks.on(hook, refresh);
+  // Token motion alone leaves the HUD unchanged. Actor deltas, visibility and mixed updates still refresh.
+  env.Hooks.on("updateToken", (_token: TokenDocument, changed?: Record<string, unknown>) => {
+    const keys = Object.keys(changed ?? {});
+    if (keys.length && keys.every((key) => ["x", "y", "rotation", "elevation"].includes(key))) return;
+    refresh();
+  });
   return {
     refresh,
     subscribe(listener) {
@@ -269,6 +273,7 @@ export function sceneSubjects(
 /** Single-pass world read shared by the HUD render and every recompute watcher. */
 function collectWorldSnapshot(
   warned: Set<string>,
+  peaks: Map<string, number>,
   env: Pick<FoundryEnv, "game" | "canvas" | "foundry" | "CONFIG">,
 ): WorldSnapshot {
   const isGM = env.game.user.isGM;
@@ -300,7 +305,13 @@ function collectWorldSnapshot(
     const viewedSubjects = existing
       ? existing.entries.map((entry) => entry.subject)
       : collectSceneSubjects(viewedScene, sceneItems(viewedScene), warned, ranks, true, env, combatantKeys);
+    const combat = env.game.combat;
+    const turn = combat?.started ? combat.combatant : null;
     const viewer = {
+      turn:
+        turn?.visible && turn.sceneId === viewedScene.id
+          ? { tokenId: turn.tokenId, label: env.game.i18n.localize("BB5E.Bar.Turn") }
+          : null,
       isGM,
       collapsed: collapsedIds(viewedScene.id, env),
       mayCollapse: layout.bosses.collapse,
@@ -309,6 +320,11 @@ function collectWorldSnapshot(
     viewedViews = buildViews(viewedSubjects, ranks, viewer, layout.elites.max, peaks);
   }
 
+  if (peaks.size || warned.size) {
+    const liveIds = new Set([...scenes.values()].flatMap((scene) => scene.items.map((item) => item.id)));
+    for (const id of warned) if (!liveIds.has(id)) warned.delete(id);
+    for (const key of peaks.keys()) if (!liveIds.has(key.slice(0, key.indexOf(":")))) peaks.delete(key);
+  }
   const activeEntries = activeScene ? (scenes.get(activeScene.id)?.entries ?? []) : [];
   return {
     isGM,

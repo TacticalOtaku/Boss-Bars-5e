@@ -1,6 +1,6 @@
 # Boss Bars 5e API
 
-For macros and other modules. Foundry VTT 14, dnd5e 5.3.3.
+For macros and other modules. Foundry VTT 14.371, dnd5e 6.1.2.
 
 ```js
 const api = game.modules.get("boss-bars-5e").api;

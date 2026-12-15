@@ -225,7 +225,6 @@ describe("settings over FoundryEnv", () => {
     registerSettings(onChange, openRanks, openLibrary, env);
     expect([...registeredSettings.keys()]).toEqual([
       "collapsed",
-      "playersMayCollapse",
       "clientLayout",
       "layout",
       "library",
@@ -534,5 +533,58 @@ describe("public api and effect socket over FoundryEnv", () => {
     const hud = startStore(vi.fn(), gm.env);
     hud.refresh();
     await Promise.resolve();
+  });
+});
+
+describe("HUD refresh and turn privacy", () => {
+  it("skips movement-only updates and coalesces changes with visibility", async () => {
+    const { env, hookHandlers } = makeEnv();
+    const render = vi.fn();
+    startStore(render, env);
+    const update = hookHandlers.get("updateToken")![0]!;
+    update({}, { x: 421, y: 317, rotation: 90 });
+    await Promise.resolve();
+    expect(render).not.toHaveBeenCalled();
+    update({}, { x: 500, hidden: true });
+    update({}, { delta: { system: {} } });
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the current visible combatant on this scene and clears it on concealment or end", async () => {
+    const { env, actors, scenes } = makeEnv({ isGM: false });
+    const actor = makeActor(ACTOR, bossProfile({ displayMode: "actor" }));
+    actors.set(ACTOR, actor);
+    const scene = makeScene(SCENE, [{ id: INSTANCE, kind: "boss", actorId: ACTOR, order: 1 }]);
+    const tokens = scene.tokens as Map<string, ReturnType<typeof makeToken>>;
+    const active = makeToken(TOKEN_A, scene, actor);
+    tokens.set(TOKEN_A, active);
+    tokens.set(TOKEN_B, makeToken(TOKEN_B, scene, actor));
+    scenes.set(SCENE, scene);
+    env.canvas!.scene = scene as unknown as SceneDocument;
+    const combatant = { tokenId: TOKEN_A, sceneId: SCENE, visible: true };
+    const combat = { started: true, combatant };
+    env.game.combat = combat;
+    let label: string | undefined;
+    const hud = startStore((views) => {
+      label = views.bosses[0]?.turnLabel;
+    }, env);
+    const read = async () => {
+      hud.refresh();
+      await Promise.resolve();
+      return label;
+    };
+    expect(await read()).toBe("L:BB5E.Bar.Turn");
+    active.hidden = true;
+    expect(await read()).toBeUndefined();
+    active.hidden = false;
+    combatant.visible = false;
+    expect(await read()).toBeUndefined();
+    combatant.visible = true;
+    combatant.sceneId = "elsewhere";
+    expect(await read()).toBeUndefined();
+    combatant.sceneId = SCENE;
+    combat.started = false;
+    expect(await read()).toBeUndefined();
   });
 });

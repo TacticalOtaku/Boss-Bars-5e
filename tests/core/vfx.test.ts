@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VFX_SLOTS, vfxAt, vfxFrameInterval } from "../../src/core/look/vfx";
+import { VFX_SLOTS, vfxAt, vfxDuration, vfxFrameInterval } from "../../src/core/look/vfx";
 
 describe("vfxFrameInterval — how often the bars are drawn", () => {
   it("runs a busy bar at 60 fps, an idle boss bar at 30, idle cards at 15, nothing moving with reduced motion", () => {
@@ -30,6 +30,8 @@ describe("vfxAt — the effect timeline", () => {
     expect(weak?.strength).toBeGreaterThan(0.3);
     expect(weak?.strength).toBeLessThan(0.5);
     expect(strong).toMatchObject({ strength: 1, big: true });
+    expect(vfxDuration(scratch)).toBe(700);
+    expect(vfxDuration(blow)).toBe(1100);
     // 800 ms on: the scratch is over, the big hit still runs.
     expect(vfxAt([scratch, blow], 800, { reduced: false }).map((each) => each.big)).toEqual([true]);
   });

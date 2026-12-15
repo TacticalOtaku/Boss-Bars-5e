@@ -219,6 +219,8 @@
     [data-look-fill="energy"],
     [data-look-fill="flame"],
     [data-look-fill="ice"],
+    [data-look-fill="aurora"],
+    [data-look-fill="solar"],
     [data-look-fill="void"]
   )
   :is(.bb5e-boss__fill, .bb5e-elite__fill)::after {
@@ -242,6 +244,16 @@
 .bb5e-look[data-look-fill="ice"] {
   --bb5e-sheen: rgb(255 255 255 / 55%);
   --bb5e-sheen-speed: 3.4s;
+}
+
+.bb5e-look[data-look-fill="aurora"] {
+  --bb5e-sheen: rgb(166 255 227 / 40%);
+  --bb5e-sheen-speed: 5s;
+}
+
+.bb5e-look[data-look-fill="solar"] {
+  --bb5e-sheen: rgb(255 174 88 / 50%);
+  --bb5e-sheen-speed: 3s;
 }
 
 .bb5e-look[data-look-fill="void"] {

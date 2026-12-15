@@ -188,6 +188,7 @@ export function playPreview(state: PreviewState, step: PreviewStep, draw: () => 
       draw();
       state.shown = false;
       setTimeout(() => {
+        if (state.shown) return;
         Object.assign(state, freshPreview());
         draw();
       }, 2600);

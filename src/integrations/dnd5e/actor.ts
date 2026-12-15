@@ -3,7 +3,7 @@ import type { BarValue } from "../../core/minibars";
 import type { MiniBarSource } from "../../core/profile";
 import type { EffectInput } from "../../core/statuses";
 
-/** Prepared dnd5e 5.3.3 hit points (`prepareHitPoints`); effectiveMax already includes tempmax. */
+/** Prepared dnd5e 6.1.2 hit points (`prepareHitPoints`); effectiveMax already includes tempmax. */
 export function readHp(actor: Pick<ActorDocument, "system">): HpData | null {
   const hp = actor.system.attributes?.hp;
   if (!hp) return null;

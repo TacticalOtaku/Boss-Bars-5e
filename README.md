@@ -10,8 +10,8 @@ WebGL2 shader-drawn bars, multi-phase encounters, custom looks, boss quotes, mus
 
 [![Release](https://img.shields.io/github/v/release/TacticalOtaku/Boss-Bars-5e?style=flat-square&label=Release&color=b8860b)](https://github.com/TacticalOtaku/Boss-Bars-5e/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/TacticalOtaku/Boss-Bars-5e/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/TacticalOtaku/Boss-Bars-5e/actions/workflows/ci.yml)
-[![Foundry VTT](https://img.shields.io/badge/Foundry_VTT-v14_%2814.367%29-ff6400?style=flat-square)](https://foundryvtt.com/)
-[![D&D 5e](https://img.shields.io/badge/D%26D_5e-5.3.3%2B-c62828?style=flat-square)](https://github.com/foundryvtt/dnd5e)
+[![Foundry VTT](https://img.shields.io/badge/Foundry_VTT-v14_%2814.371%29-ff6400?style=flat-square)](https://foundryvtt.com/)
+[![D&D 5e](https://img.shields.io/badge/D%26D_5e-6.1.2%2B-c62828?style=flat-square)](https://github.com/foundryvtt/dnd5e)
 [![Languages](https://img.shields.io/badge/Languages-EN_%7C_RU-2e7d32?style=flat-square)](lang/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-3b82f6?style=flat-square)](LICENSE)
 
@@ -29,7 +29,8 @@ In Foundry VTT (**Setup → Add-on Modules → Install Module**), paste the **Ma
 https://github.com/TacticalOtaku/Boss-Bars-5e/releases/latest/download/module.json
 ```
 
-**Requirements:** Foundry VTT **14** (verified `14.367`), D&D 5e **`5.3.3+`**. **Midi QOL 14** is supported optionally, not required.  
+Version 2.0.0 requires **Foundry VTT 14** starting with build **14.371** and **D&D 5e 6.1.2** or later. Midi QOL 14 is optional.
+
 **Manual install:** Download `boss-bars-5e-v<version>.zip` from [GitHub Releases](https://github.com/TacticalOtaku/Boss-Bars-5e/releases/latest) and extract it into `Data/modules/boss-bars-5e`.
 
 ---
@@ -48,6 +49,10 @@ Only GMs modify bars; when multiple GMs are connected, the active GM writes ever
 
 ## Features
 
+- **On the scene** shows exact and temporary HP to the GM. Search by scene or player-facing name, click **Shown only** to filter active bars, or click the pencil to open a profile. To start a new one, select a token on the canvas and click **Selected token**.
+- A **▶** marks the boss or elite taking its turn. Players see this marker only for visible combatants on their scene.
+- Open the **Gallery** in the look library, select a look and drag the HP slider from 0 to 100%. The preview shows both the boss bar and elite card. Playing effects leaves the actor's HP unchanged.
+
 - **Boss bars:** Fill with lingering damage trail, temp HP shield, defeat banner/effect, and player-side collapse toggle. Multiple bosses stack cleanly.
 - **Boss Bars Hub:** One GM window for everything: **On the scene** (show, hide, phases, counters, quotes, local HUD preferences), **Profiles** (search, drop an actor, or use the selected token), **Elite ranks**, and **Look library** (prompts before discarding unsaved edits).
 - **Elite column:** Cards sorted by rank (name, color, icon size, visible parts in **Elite ranks**), **one per token** with numbered names or **one per actor** with `×N`, plus a `+N` overflow limit.
@@ -55,7 +60,7 @@ Only GMs modify bars; when multiple GMs are connected, the active GM writes ever
 - **Mini-bars:** Up to 6 per boss bar or elite card — temp HP, legendary actions and resistances, item uses, any `system.` path, or a manual counter. Each can be hidden from players individually.
 - **Auto-show:** Automatically reveal when combat reaches round 1 and hide on combat end or defeat after a configurable delay.
 - **Personal HUD layout:** Drag each boss bar individually or move the elite column as one unit. Positions save automatically per client and scene across reloads. Keyboard navigation: focus with `Tab`, move with arrow keys (`Shift` for `10 px`), `Home` to reset, `Esc` to cancel drag.
-- **WebGL2 Look Engine:** 17 built-in looks (frame, fill, name, effects, statuses, extras, motion, layout), 9 bar layouts and 4 card layouts (`S`–`XL`), and 30 bundled Latin + Cyrillic fonts. Drawn via one shared WebGL2 shader with lit materials (`liquid`, `energy`, `flame`, `ice`, `void`, `gradient`), carved patterns, drifting motes, and spill-over hit/heal/phase/defeat/appear VFX (falls back automatically to CSS and 2D sparks when WebGL2 is unavailable). The Look library copies, edits, imports, and exports looks and presets with live previews.
+- **WebGL2 Look Engine:** 20 built-in looks (frame, fill, name, effects, statuses, extras, motion, layout), 9 bar layouts and 4 card layouts (`S`–`XL`), and 32 bundled Latin + Cyrillic fonts. Drawn via one shared WebGL2 shader with lit materials (`liquid`, `energy`, `flame`, `ice`, `void`, `gradient`, `aurora`, `solar`), carved patterns, drifting motes, and spill-over hit/heal/phase/defeat/appear VFX (falls back automatically to CSS and 2D sparks when WebGL2 is unavailable). The Look library copies, edits, imports, and exports looks and presets with live previews.
 - **Phases:** Up to 6 phases triggered at fight start, below an HP threshold, by a form switch (moving the bar to another actor's token), or manually. Each phase can override name, title, portrait, look, and music with a transition effect, showing either total HP with threshold ticks or refilling per phase.
 - **Quotes:** Lines displayed over the bar on 11 triggers: shown, phase, HP below, big hit, healed, turn start, status added, critical hit, miss, defeat, or manual. Supports quote pools, random/cycle order, cooldowns, once-per-fight flags, priorities, and ad-hoc lines typed in the Hub.
 - **Music:** Track or playlist per boss and per phase; existing music fades out and resumes after the fight.
@@ -64,6 +69,8 @@ Only GMs modify bars; when multiple GMs are connected, the active GM writes ever
 ---
 
 ## Good to Know
+
+- Upgrading to 2.0.0 preserves references to built-in looks and updates their appearance. If you disabled collapsing only through the obsolete `playersMayCollapse` setting, bars now default to collapsible. Turn it off in the local HUD layout.
 
 - **Console privacy:** Players never see enemy HP numbers, phase lists, or unspoken quotes in the UI, but actor data and flags exist on the client; players inspecting the browser console could still read raw actor data.
 - **Crit & miss quotes:** `"critical hit on the boss"` and `"attack misses the boss"` triggers only fire when the attacker targeted the boss before rolling.

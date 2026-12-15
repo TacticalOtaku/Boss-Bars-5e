@@ -8,7 +8,7 @@ import {
   readHp,
 } from "../src/integrations/dnd5e/actor";
 
-/** Shape of `system.attributes.hp` after dnd5e 5.3.3 `prepareHitPoints` (research/dnd5e-facts §1). */
+/** Shape of `system.attributes.hp` after dnd5e 6.1.2 `prepareHitPoints` (research/dnd5e-facts §1). */
 const prepared = (hp: Record<string, unknown>) => ({ system: { attributes: { hp } } });
 
 describe("readHp", () => {

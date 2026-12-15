@@ -1,4 +1,4 @@
-/** The Foundry 14.367 surface this module touches, typed only as far as it is used. */
+/** The Foundry 14.371 surface this module touches, typed only as far as it is used. */
 declare global {
   type FlagBag = Record<string, Record<string, unknown> | undefined>;
 
@@ -105,6 +105,8 @@ declare global {
   }
 
   interface ChatMessageDocument {
+    type: string;
+    system?: { targets?: unknown };
     id: string;
     flags?: unknown;
     /** Evaluated rolls; a D20Roll answers isCritical, isFumble and total. */
@@ -160,6 +162,10 @@ declare global {
     scenes: FoundryCollection<SceneDocument> & { active?: SceneDocument | null };
     playlists: FoundryCollection<PlaylistDocument>;
     actors: FoundryCollection<ActorDocument>;
+    combat?: {
+      started: boolean;
+      combatant: { sceneId: string; tokenId: string; visible: boolean } | null;
+    } | null;
     combats: FoundryCollection<CombatDocument>;
     time?: { readonly serverTime: number };
     settings: {

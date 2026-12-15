@@ -11,12 +11,14 @@
       <h3 class="bb5e-panel__heading">{{localize "BB5E.Workshop.Look"}}</h3>
       <div class="bb5e-workshop__looks">
         {{#each look.looks}}
-        <button type="button" data-action="pickLook" data-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">{{name}}{{#unless builtIn}} <span class="bb5e-library__badge">{{localize "BB5E.Library.OwnBadge"}}</span>{{/unless}}</button>
+        <button type="button" data-action="pickLook" data-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
+          <span class="bb5e-swatches" aria-hidden="true">{{#each colors}}<span style="background-color: {{this}}"></span>{{/each}}</span>
+          <span class="bb5e-library__name">{{name}}</span>{{#unless builtIn}} <span class="bb5e-library__badge">{{localize "BB5E.Library.OwnBadge"}}</span>{{/unless}}</button>
         {{/each}}
       </div>
     </div>
-    <div class="bb5e-card">
-      <h3 class="bb5e-panel__heading">{{localize "BB5E.Workshop.Overrides"}}</h3>
+    <details class="bb5e-card">
+      <summary>{{localize "BB5E.Workshop.Overrides"}}</summary>
       {{#each look.rows}}
       <div class="form-group">
         <label for="{{../partId}}-{{category}}">{{label}}</label>
@@ -32,7 +34,7 @@
         <button type="button" data-action="copyLook"><i class="fa-solid fa-copy" inert></i> {{localize "BB5E.Workshop.CopyLook"}}</button>
       </div>
       <p class="hint">{{localize "BB5E.Profile.LookHint"}}</p>
-    </div>
+    </details>
   </div>
   <div class="bb5e-card" data-kind-group="elite" {{#unless isElite}}hidden{{/unless}}>
     <p class="hint">{{localize "BB5E.Profile.EliteLook"}}</p>

@@ -81,7 +81,7 @@ class LayoutPanel extends HandlebarsApplicationMixin(ApplicationV2) {
               : input.value;
         const raw = structuredClone(this.#layout);
         Object.assign(raw[key], { [field]: value });
-        const read = readLayout({ dataVersion: 1, ...raw }, true);
+        const read = readLayout({ dataVersion: 1, ...raw });
         if (read.status !== "ok") return;
         this.#layout = read.value;
         setLayoutDraft(this.#layout);

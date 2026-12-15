@@ -1,7 +1,14 @@
-<li class="bb5e-panel__row{{#if instanceId}} bb5e-panel__row--shown{{/if}}" data-token-id="{{tokenId}}" {{#if instanceId}}data-instance-id="{{instanceId}}"{{/if}}>
+<li class="bb5e-panel__row{{#if instanceId}} bb5e-panel__row--shown{{/if}}" data-name="{{name}}" data-token-id="{{tokenId}}" {{#if instanceId}}data-instance-id="{{instanceId}}"{{/if}}>
   <div class="bb5e-panel__main">
     <img src="{{img}}" alt="">
     <span class="bb5e-panel__name">{{name}}{{#if many}} ×{{count}}{{/if}}</span>
+    {{#if hidden}}<span class="bb5e-pill">{{localize "BB5E.Panel.Hidden"}}</span>{{/if}}
+    {{#if health}}
+    <span class="bb5e-panel__health" {{#if health.low}}data-low{{/if}}>
+      {{health.text}}<span><span style="width: {{health.percent}}%"></span></span>
+    </span>
+    {{/if}}
+    <button type="button" data-action="editProfile" data-actor-id="{{actorId}}" aria-label="{{localize "BB5E.Profile.Open"}} · {{name}}" data-tooltip-text="{{localize "BB5E.Profile.Open"}}"><i class="fa-solid fa-pen" inert></i></button>
     <button type="button" data-action="toggle" aria-pressed="{{#if instanceId}}true{{else}}false{{/if}}">
       {{#if instanceId}}{{localize "BB5E.Panel.Hide"}}{{else}}{{localize "BB5E.Panel.Show"}}{{/if}}
     </button>

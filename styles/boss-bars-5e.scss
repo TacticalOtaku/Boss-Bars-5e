@@ -36,3 +36,28 @@
   z-index: var(--z-index-app);
   pointer-events: none;
 }
+
+.bb5e-turn {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 0.4em);
+  translate: 0 -50%;
+  z-index: 2;
+  padding: 0.28em 0.36em;
+  color: #141210;
+  background: #ffe1a3;
+  box-shadow:
+    0 0 0.7em rgb(255 191 92 / 50%),
+    0 1px 3px #000;
+  border-radius: 0.25em;
+  font:
+    700 0.8em/1 system-ui,
+    sans-serif;
+  pointer-events: auto;
+}
+
+.bb5e-elite .bb5e-turn {
+  inset: 0 auto auto 0;
+  translate: none;
+  font-size: 0.65em;
+}

@@ -70,12 +70,12 @@ export const PARAMS = {
   font: {
     family: { type: "font", default: "cormorant" },
     fontFile: { type: "path", default: "" },
-    nameSize: n(0.6, 3, 1.25, 0.05),
-    titleSize: n(0.5, 2, 0.8125, 0.05),
+    nameSize: n(0.6, 3, 1.4, 0.05),
+    titleSize: n(0.5, 2, 0.85, 0.05),
     bold: b(true),
     caps: b(true),
-    spacing: n(-0.05, 0.5, 0.06, 0.01),
-    color: c("#e8e2d6"),
+    spacing: n(-0.05, 0.5, 0.035, 0.01),
+    color: c("#fff6e2"),
     color2: c("", true),
     titleColor: c("#c9a45c"),
     stroke: n(0, 3, 0, 0.25),
@@ -92,11 +92,14 @@ export const PARAMS = {
     color: c("#c9a45c"),
     glow: n(0, 1, 0, 0.05),
     glowColor: c("#c9a45c"),
-    corners: e(["none", "studs", "spikes", "filigree"]),
+    corners: e(["none", "studs", "spikes", "filigree"], "studs"),
     portraitFrame: b(true),
   },
   fill: {
-    type: e(["solid", "gradient", "texture", "liquid", "energy", "flame", "ice", "void"], "gradient"),
+    type: e(
+      ["solid", "gradient", "texture", "liquid", "energy", "flame", "ice", "void", "aurora", "solar"],
+      "gradient",
+    ),
     colors: { type: "colors", max: 5, default: ["#e0473f", "#8e1414"] },
     byHp: b(false),
     empty: c("#1a0d0d"),
@@ -106,7 +109,7 @@ export const PARAMS = {
     /** "phases": gaps at the phase thresholds instead of thin ticks. */
     segments: e(["none", "every", "phases"]),
     segmentEvery: n(5, 50, 25),
-    shine: b(false),
+    shine: b(true),
     edgeGlow: b(false),
     /** Carved into the fill: glowing runes, dragon scales, gold damask, ink soaking into paper. */
     pattern: e(["none", "runes", "scales", "damask", "ink"]),

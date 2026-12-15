@@ -24,6 +24,7 @@ export interface SubjectInput {
 export const ELITE_COLUMN_ID = "elites";
 
 export interface Viewer {
+  turn?: { tokenId: string; label: string } | null;
   isGM: boolean;
   collapsed: ReadonlySet<string>;
   /** Players may collapse boss bars / the elite column (layout blocks). */
@@ -32,6 +33,7 @@ export interface Viewer {
 }
 
 interface CommonView {
+  turnLabel?: string;
   id: string;
   label: string;
   /** No focus — centred at full size. */
@@ -220,6 +222,9 @@ export function buildViews(
           : fraction,
       defeated: defeatedOf(subject, total),
       muted: total.hidden,
+      ...(viewer.turn && total.tokens.some((token) => token.tokenId === viewer.turn?.tokenId)
+        ? { turnLabel: viewer.turn.label }
+        : {}),
       ...(profile.displayMode === "actor" && instance.actorId ? { count: total.count } : {}),
       ...numbersOf(total.hp, viewer.isGM),
       shield: look.shield ? shieldOf(total.hp) : 0,

@@ -1,7 +1,7 @@
 import type { HudEffect } from "../core/actions";
 import type { Block } from "../core/layout";
 import type { EliteCardView, HudViews } from "../core/view";
-import { formatNumbers, part, positionBlock, setPortrait } from "./dom";
+import { formatNumbers, markTurn, part, positionBlock, setPortrait } from "./dom";
 import { enterFrames, leaveDuration, leaveFrames } from "./effects";
 import { createStatusRow, renderMiniBars, renderStatuses } from "./extras";
 import { createKeyedList, type KeyedItem } from "./keyed-list";
@@ -88,6 +88,7 @@ export function createEliteColumn(host: HTMLElement, options: ColumnOptions) {
     const { el } = card;
     const { parts, look } = view;
     applyLook(el, look);
+    markTurn(el, view.turnLabel);
     el.classList.toggle("bb5e-elite--fill", parts.fill);
     const iconOnly = !parts.name && !parts.fill && !view.statuses.length;
     el.classList.toggle("bb5e-elite--icon-only", iconOnly);

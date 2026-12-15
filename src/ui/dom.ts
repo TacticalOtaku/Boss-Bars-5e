@@ -44,6 +44,18 @@ export function setPortrait(
   media.style.scale = String(scale);
 }
 
+/** One marker per visible combatant, including icon-only elite cards. */
+export function markTurn(root: HTMLElement, label?: string) {
+  const marker = root.querySelector<HTMLElement>(":scope > .bb5e-turn");
+  if (!label) return marker?.remove();
+  if (marker) return;
+  const badge = part("span", "bb5e-turn", root);
+  badge.setAttribute("role", "img");
+  badge.setAttribute("aria-label", label);
+  badge.dataset.tooltipText = label;
+  badge.textContent = "▶";
+}
+
 export function formatNumbers(numbers: { value: number; max: number; temp: number }): string {
   return `${numbers.value} / ${numbers.max}${numbers.temp ? ` +${numbers.temp}` : ""}`;
 }
